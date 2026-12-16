@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دردشة العائلة</title>
+<meta name="theme-color" content="#a8342a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="العائلة">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#efe7da,#14100e);--head:light-dark(#a8342a,#6e2119);
+--ink:light-dark(#2a1f1a,#efe6dc);--mute:light-dark(#7a6a5e,#a3958a);
+--them:light-dark(#ffffff,#2a221e);--me:light-dark(#a8342a,#8a2b21);
+--bar:light-dark(#faf6f0,#1c1714);--line:light-dark(#dccfbd,#352b26);--acc:#e9a23b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh;max-width:1000px;margin:0 auto}
+header{background:var(--head);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+.logo{width:42px;height:42px;flex:none;border-radius:12px}
+header h1{font-size:20px;line-height:1.1;margin:0}
+#sub{font-size:13px;opacity:.85}
+.grow{flex:1}
+.hbtn{background:rgba(255,255,255,.16);border:0;border-radius:22px;min-height:40px;padding:0 14px;color:#fff;font-size:14px}
+#banner{background:#fff4dc;color:#5a3a00;font-size:14px;padding:10px 14px;display:flex;gap:10px;align-items:center}
+#banner[hidden]{display:none}
+#banner button{border:0;border-radius:18px;background:var(--head);color:#fff;min-height:36px;padding:0 14px;flex:none}
+#list{overflow-y:auto;padding:16px 14px 8px;background-color:var(--bg);
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 6l6 16 16 6-16 6-6 16-6-16-16-6 16-6z' fill='none' stroke='%23b9a589' stroke-opacity='.28' stroke-width='1.2'/%3E%3C/svg%3E")}
+.day{text-align:center;margin:14px 0 8px}
+.day span{background:var(--bar);color:var(--mute);font-size:13px;padding:3px 12px;border-radius:12px;border:1px solid var(--line)}
+.row{display:flex;margin:3px 0}
+.row.me{justify-content:flex-start}.row.them{justify-content:flex-end}
+.b{max-width:min(80%,560px);padding:7px 12px 5px;border-radius:16px;background:var(--them);box-shadow:0 1px 1px rgba(0,0,0,.08);overflow-wrap:anywhere;white-space:pre-wrap}
+.me .b{background:var(--me);color:#fff;border-start-start-radius:4px}
+.them .b{border-start-end-radius:4px}
+.who{font-size:13px;font-weight:700;margin-bottom:1px}
+.cont .who{display:none}
+.meta{font-size:12px;opacity:.7;display:flex;gap:8px;justify-content:flex-end;margin-top:2px;white-space:nowrap}
+.pending .meta span::after{content:" ·  يرسل…"}
+.del{background:none;border:0;color:inherit;opacity:.8;font-size:12px;padding:0;text-decoration:underline}
+#empty{margin:16vh auto 0;text-align:center;max-width:320px;color:var(--mute)}
+#empty b{display:block;color:var(--ink);font-size:19px}
+footer{background:var(--bar);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#form{display:flex;gap:8px;align-items:flex-end}
+#msg{flex:1;resize:none;border:1px solid var(--line);background:var(--them);border-radius:22px;padding:10px 16px;font-size:16px;max-height:140px;min-height:44px;line-height:1.4}
+#send{width:44px;height:44px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;background:var(--head);color:#fff}
+#send:disabled{opacity:.45}
+#send svg{width:22px;height:22px;transform:scaleX(-1)}
+#note{font-size:13px;color:var(--mute);padding:4px 6px 0}
+#note:empty{display:none}
+#join{position:fixed;inset:0;background:var(--head);display:grid;place-items:center;padding:20px;z-index:5}
+#join[hidden]{display:none}
+.card{background:var(--bar);border-radius:20px;padding:24px;width:min(100%,380px)}
+.card h2{margin:0 0 4px;font-size:24px}
+.card p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.card label{display:block;font-size:14px;margin:10px 0 4px}
+.card input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--them)}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cols button{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.cols button[aria-pressed=true]{border-color:var(--ink)}
+.go{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--head);color:#fff;font-weight:700;margin-top:6px}
+#jerr{color:#c0392b;font-size:14px;min-height:1em;margin-top:8px}
+#ios{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<img class="logo" src="icon-192.png" alt="">
+<div class="grow"><h1>دردشة العائلة</h1><div id="sub">جارٍ الاتصال…</div></div>
+<button class="hbtn" id="meBtn" hidden>اسمي</button>
+</header>
+<div id="banner" hidden><span class="grow" id="btxt"></span><button id="bbtn" hidden>فعّل التنبيهات</button></div>
+<main id="list" aria-live="polite"><div id="empty"><b>أهلاً بالعائلة</b>لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.</div></main>
+<footer>
+<form id="form" autocomplete="off">
+<textarea id="msg" rows="1" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea>
+<button type="submit" id="send" aria-label="إرسال" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button>
+</form>
+<div id="note"></div>
+</footer>
+</div>
+
+<div id="join" hidden>
+<form class="card" id="jform">
+<h2 id="jt">مين معنا؟</h2>
+<p id="jp">ادخل رمز العائلة اللي وصلك، واكتب اسمك واختر لونك.</p>
+<div id="codeWrap"><label for="code">رمز العائلة</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="xxxx-0000-xxxx"></div>
+<label for="nm">اسمك</label><input id="nm" maxlength="30" placeholder="مثلاً: أبو أحمد">
+<div class="cols" id="cols"></div>
+<button class="go" type="submit" id="jgo">ادخل الدردشة</button>
+<div id="jerr"></div>
+<div id="ios" hidden>على الآيفون: افتح الرابط في Safari، اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من الأيقونة لتصلك التنبيهات.</div>
+</form>
+</div>
+
+<script>
+{
+const SB='https://qdkjdbrpskwxaehasyos.supabase.co',KEY='sb_publishable_Axca1yRQxmYtS8MhjglHRg_hafCC2ot';
+const COLORS=['#a8342a','#c26a12','#2f6db5','#7b3fa0','#1f8a7a','#b0306a','#5a6b1e','#4a4a4a'];
+const $=id=>document.getElementById(id);
+const list=$('list'),msg=$('msg'),send=$('send'),note=$('note'),sub=$('sub');
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+let token=store.get('fc_token'),me=null,members={},msgs=new Map(),lastId=0,pending=[],firstLoad=true,picked=COLORS[0],timer=null,failCount=0;
+
+async function rpc(fn,args){
+  const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+  if(!r.ok){const e=new Error((j&&j.message)||('http '+r.status));e.status=r.status;throw e}
+  return j;
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayKey=d=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+function dayLabel(d){const n=new Date(),y=new Date();y.setDate(n.getDate()-1);
+  if(dayKey(d)===dayKey(n))return 'اليوم';if(dayKey(d)===dayKey(y))return 'أمس';
+  return d.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})}
+const nameOf=id=>members[id]?.name||'فرد من العائلة';
+const colorOf=id=>COLORS.includes(members[id]?.color)?members[id].color:COLORS[0];
+
+function render(){
+  const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<140;
+  const all=[...msgs.values()].sort((a,b)=>a.id-b.id).concat(pending);
+  let h='',ld='',la='',lt=0;
+  for(const m of all){
+    const at=new Date(m.created_at),k=dayKey(at),ts=at.getTime();
+    if(k!==ld){h+=`<div class="day"><span>${esc(dayLabel(at))}</span></div>`;ld=k;la=''}
+    const mine=m.member_id===me,cont=m.member_id===la&&ts-lt<300000;
+    h+=`<div class="row ${mine?'me':'them'}${cont?' cont':''}${m.pending?' pending':''}"><div class="b">${mine?'':`<div class="who" style="color:${colorOf(m.member_id)}">${esc(nameOf(m.member_id))}</div>`}<div>${esc(m.body)}</div><div class="meta">${mine&&!m.pending?`<button class="del" data-id="${Number(m.id)}">حذف</button>`:''}<span>${esc(at.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}))}</span></div></div></div>`;
+    la=m.member_id;lt=ts;
+  }
+  const empty=$('empty');empty.hidden=all.length>0;
+  list.innerHTML=h;list.prepend(empty);
+  if(atBottom||firstLoad)list.scrollTop=list.scrollHeight;
+  firstLoad=false;
+}
+
+async function poll(){
+  clearTimeout(timer);
+  if(!token)return;
+  try{
+    const d=await rpc('get_chat',{p_token:token,p_after:lastId});
+    failCount=0;me=d.me;
+    const mm={};for(const x of d.members)mm[x.id]=x;members=mm;
+    const keep=new Set(d.ids);let changed=false;
+    for(const id of msgs.keys())if(!keep.has(id)){msgs.delete(id);changed=true}
+    for(const m of d.messages){if(!msgs.has(m.id)){msgs.set(m.id,m);changed=true}lastId=Math.max(lastId,m.id)}
+    sub.textContent=d.members.length+' من أفراد العائلة';
+    $('meBtn').hidden=false;
+    if(changed||firstLoad)render();
+  }catch(e){
+    if(/not_member/.test(e.message)){store.del('fc_token');token=null;showJoin(true);return}
+    failCount++;sub.textContent='لا يوجد اتصال… نحاول من جديد';
+  }
+  timer=setTimeout(poll,document.visibilityState==='visible'?(failCount?8000:3000):30000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
+addEventListener('online',poll);
+
+function updSend(){send.disabled=!msg.value.trim()||!token}
+msg.addEventListener('input',()=>{msg.style.height='auto';msg.style.height=Math.min(msg.scrollHeight,140)+'px';updSend();store.set('fc_draft',msg.value)});
+msg.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('form').requestSubmit()}});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();const body=msg.value.trim();if(!body||!token)return;
+  const p={id:'p'+Date.now(),member_id:me,body,created_at:new Date().toISOString(),pending:true};
+  pending.push(p);msg.value='';store.del('fc_draft');msg.style.height='auto';updSend();firstLoad=true;render();
+  try{await rpc('send_message',{p_token:token,p_body:body});note.textContent=''}
+  catch{note.textContent='تعذّر الإرسال، رجّعت الرسالة لك.';msg.value=body;updSend()}
+  pending=pending.filter(x=>x!==p);await poll();firstLoad=true;render();msg.focus();
+});
+list.addEventListener('click',async e=>{
+  const b=e.target.closest('.del');if(!b)return;
+  if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='متأكد؟';setTimeout(()=>{b.dataset.c='';b.textContent='حذف'},3000);return}
+  try{await rpc('delete_message',{p_token:token,p_id:Number(b.dataset.id)});msgs.delete(Number(b.dataset.id));render()}catch{note.textContent='تعذّر الحذف.'}
+});
+
+// join / profile
+$('cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="لون" aria-pressed="false"></button>`).join('');
+const mark=()=>{for(const b of $('cols').children)b.setAttribute('aria-pressed',String(b.dataset.c===picked))};
+$('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){picked=b.dataset.c;mark()}});
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function showJoin(isNew){
+  $('codeWrap').hidden=!isNew;$('jt').textContent=isNew?'مين معنا؟':'اسمي ولوني';
+  $('jp').textContent=isNew?'ادخل رمز العائلة اللي وصلك، واكتب اسمك واختر لونك.':'غيّر اسمك أو لونك.';
+  if(!isNew&&members[me]){$('nm').value=members[me].name;picked=colorOf(me)}
+  const c=new URLSearchParams(location.search).get('code');if(c&&isNew)$('code').value=c;
+  $('ios').hidden=!(isIOS&&!standalone&&isNew);
+  mark();$('join').hidden=false;$('jerr').textContent='';
+}
+$('meBtn').addEventListener('click',()=>showJoin(false));
+$('jform').addEventListener('submit',async e=>{
+  e.preventDefault();const name=$('nm').value.trim();
+  if(!name){$('jerr').textContent='اكتب اسمك.';return}
+  $('jgo').disabled=true;
+  try{
+    if(token){await rpc('update_me',{p_token:token,p_name:name,p_color:picked})}
+    else{const r=await rpc('join_family',{p_code:$('code').value,p_name:name,p_color:picked});token=r.token;store.set('fc_token',token);history.replaceState(null,'',location.pathname)}
+    $('join').hidden=true;firstLoad=true;await poll();updSend();setupBanner();
+  }catch(err){$('jerr').textContent=/wrong_code/.test(err.message)?'الرمز غير صحيح.':'تعذّر الاتصال، حاول مرة أخرى.'}
+  $('jgo').disabled=false;
+});
+
+// push
+function b64(s){const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+let reg=null;
+async function subscribe(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){setupBanner();return}
+    const vk=await rpc('get_vapid_public');
+    let s=await reg.pushManager.getSubscription();
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(vk)});
+    const j=s.toJSON();
+    await rpc('save_push',{p_token:token,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+    store.set('fc_push','1');
+  }catch(e){note.textContent='تعذّر تفعيل التنبيهات على هذا الجهاز.'}
+  setupBanner();
+}
+async function setupBanner(){
+  const B=$('banner'),T=$('btxt'),Bt=$('bbtn');B.hidden=true;Bt.hidden=true;
+  if(!token)return;
+  if(isIOS&&!standalone){B.hidden=false;T.textContent='لتصلك التنبيهات على الآيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من الأيقونة.';return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  if(Notification.permission==='denied'){B.hidden=false;T.textContent='التنبيهات مقفلة لهذا الموقع. فعّلها من إعدادات المتصفح أو الجوال.';return}
+  const s=reg&&await reg.pushManager.getSubscription();
+  if(Notification.permission==='granted'&&s){
+    const j=s.toJSON();rpc('save_push',{p_token:token,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}).catch(()=>{});return}
+  B.hidden=false;T.textContent='فعّل التنبيهات لتصلك الرسائل حتى والجوال مقفل.';Bt.hidden=false;Bt.onclick=subscribe;
+}
+(async()=>{
+  if('serviceWorker' in navigator){try{reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready}catch{}}
+  const d=store.get('fc_draft');if(d){msg.value=d}
+  if(!token)showJoin(true);else{await poll();setupBanner()}
+  updSend();
+})();
+}
+</script>
+</body>
+</html>

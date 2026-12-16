@@ -96,7 +96,7 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:8px 10px;p
 <div id="join" hidden>
 <form class="card" id="jform">
 <h2 id="jt">مين معنا؟</h2>
-<p id="jp">ادخل رمز العائلة اللي وصلك، واكتب اسمك واختر لونك.</p>
+<p id="jp">ادخل رمز العائلة واسمك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.</p>
 <div id="codeWrap"><label for="code">رمز العائلة</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="xxxx-0000-xxxx"></div>
 <label for="nm">اسمك</label><input id="nm" maxlength="30" placeholder="مثلاً: أبو أحمد">
 <div class="cols" id="cols"></div>
@@ -193,7 +193,7 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform===
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function showJoin(isNew){
   $('codeWrap').hidden=!isNew;$('jt').textContent=isNew?'مين معنا؟':'اسمي ولوني';
-  $('jp').textContent=isNew?'ادخل رمز العائلة اللي وصلك، واكتب اسمك واختر لونك.':'غيّر اسمك أو لونك.';
+  $('jp').textContent=isNew?'ادخل رمز العائلة واسمك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.':'غيّر اسمك أو لونك.';
   if(!isNew&&members[me]){$('nm').value=members[me].name;picked=colorOf(me)}
   const c=new URLSearchParams(location.search).get('code');if(c&&isNew)$('code').value=c;
   $('ios').hidden=!(isIOS&&!standalone&&isNew);
@@ -208,7 +208,7 @@ $('jform').addEventListener('submit',async e=>{
     if(token){await rpc('update_me',{p_token:token,p_name:name,p_color:picked})}
     else{const r=await rpc('join_family',{p_code:$('code').value,p_name:name,p_color:picked});token=r.token;store.set('fc_token',token);history.replaceState(null,'',location.pathname)}
     $('join').hidden=true;firstLoad=true;await poll();updSend();setupBanner();
-  }catch(err){$('jerr').textContent=/wrong_code/.test(err.message)?'الرمز غير صحيح.':'تعذّر الاتصال، حاول مرة أخرى.'}
+  }catch(err){$('jerr').textContent=/wrong_code/.test(err.message)?'الرمز غير صحيح.':/name_taken/.test(err.message)?'هذا الاسم مستخدم لفرد آخر.':'تعذّر الاتصال، حاول مرة أخرى.'}
   $('jgo').disabled=false;
 });
 

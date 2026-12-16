@@ -212,7 +212,7 @@ async function poll(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
 addEventListener('online',poll);
 
-function updSend(){const has=!!msg.value.trim();send.hidden=!has&&canRec;send.disabled=!has||!token;$('mic').hidden=has||!canRec||recState!==null}
+function updSend(){const has=!!msg.value.trim();send.hidden=!has;send.disabled=!has||!token;$('mic').hidden=has||recState!==null}
 msg.addEventListener('input',()=>{msg.style.height='auto';msg.style.height=Math.min(msg.scrollHeight,140)+'px';updSend();store.set('fc_draft',msg.value)});
 msg.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('form').requestSubmit()}});
 $('form').addEventListener('submit',async e=>{
@@ -286,6 +286,7 @@ MIME=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']
 function recUI(on){$('rec').hidden=!on;msg.hidden=on;if(on){send.hidden=false;send.disabled=false;$('mic').hidden=true}else updSend()}
 $('mic').addEventListener('click',async()=>{
   if(recState)return;
+  if(!canRec){note.textContent='هذا المتصفح لا يدعم التسجيل الصوتي. جرّب Chrome أو Safari بآخر تحديث.';return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{note.textContent='اسمح للتطبيق باستخدام الميكروفون من إعدادات الجوال أو المتصفح.';return}
   const rec=new MediaRecorder(stream,MIME?{mimeType:MIME}:undefined);const chunks=[];const t0=Date.now();
   recState={rec,stream,chunks,t0,cancel:false};

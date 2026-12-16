@@ -74,6 +74,33 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:8px 10px;p
 .go{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--head);color:#fff;font-weight:700;margin-top:6px}
 #jerr{color:#c0392b;font-size:14px;min-height:1em;margin-top:8px}
 #ios{font-size:14px;color:var(--mute);margin-top:12px}
+#mic{width:44px;height:44px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;background:var(--head);color:#fff}
+#mic svg{width:22px;height:22px}
+#rec{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;padding:0 14px;border-radius:22px;background:var(--them);border:1px solid var(--line)}
+#rec[hidden],#mic[hidden],#send[hidden],#msg[hidden]{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:#d6342a;flex:none}
+@media(prefers-reduced-motion:no-preference){.dot{animation:bl 1s infinite}@keyframes bl{50%{opacity:.25}}}
+#rtime{font-variant-numeric:tabular-nums;flex:1}
+#rcancel{border:0;background:none;color:var(--mute);min-height:40px;padding:0 6px}
+.aud{display:flex;align-items:center;gap:8px;min-width:200px;padding:2px 0}
+.aud button{width:38px;height:38px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;background:var(--head);color:#fff}
+.me .aud button{background:#fff;color:var(--head)}
+.aud button svg{width:18px;height:18px}
+.abar{flex:1;height:4px;border-radius:2px;background:rgba(128,100,80,.3);position:relative;overflow:hidden}
+.abar i{position:absolute;inset-block:0;inset-inline-start:0;background:currentColor;width:0}
+.alen{font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
+.reacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.me .reacts{justify-content:flex-start}
+.chip{border:1px solid var(--line);background:var(--bar);color:var(--ink);border-radius:14px;font-size:14px;padding:0 8px;min-height:28px}
+.chip.mine{border-color:var(--head);background:#f8dcd6}
+.tick{font-size:12px;letter-spacing:-3px;margin-inline-start:2px}
+.tick.read{color:#7fd3ff}
+.seen{font-size:12px;color:var(--mute);text-align:start;margin:2px 4px 6px}
+#picker{position:fixed;z-index:4;background:var(--bar);border-radius:26px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:4px;display:flex;gap:2px}
+#picker[hidden]{display:none}
+#picker button{width:44px;height:44px;border:0;background:none;font-size:26px;border-radius:50%}
+#picker button:hover,#picker button[aria-pressed=true]{background:#f3e6d4}
+.b{cursor:default;-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -88,12 +115,15 @@ footer{background:var(--bar);border-top:1px solid var(--line);padding:8px 10px;p
 <footer>
 <form id="form" autocomplete="off">
 <textarea id="msg" rows="1" placeholder="اكتب رسالة…" aria-label="الرسالة"></textarea>
-<button type="submit" id="send" aria-label="إرسال" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button>
+<div id="rec" hidden><span class="dot"></span><span id="rtime">0:00</span><button type="button" id="rcancel">إلغاء</button></div>
+<button type="button" id="mic" aria-label="سجّل رسالة صوتية"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12z"/></svg></button>
+<button type="submit" id="send" aria-label="إرسال" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button>
 </form>
 <div id="note"></div>
 </footer>
 </div>
 
+<div id="picker" hidden role="menu"></div>
 <div id="join" hidden>
 <form class="card" id="jform">
 <h2 id="jt">مين معنا؟</h2>
@@ -114,6 +144,8 @@ const COLORS=['#a8342a','#c26a12','#2f6db5','#7b3fa0','#1f8a7a','#b0306a','#5a6b
 const $=id=>document.getElementById(id);
 const list=$('list'),msg=$('msg'),send=$('send'),note=$('note'),sub=$('sub');
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+let canRec=false,recState=null,recTimer=null,MIME='';
+let reacts=[],reads={},sig='',myRead=0,audioEls=new Map(),playing=null,pickFor=null;
 let token=store.get('fc_token'),me=null,members={},msgs=new Map(),lastId=0,pending=[],firstLoad=true,picked=COLORS[0],timer=null,failCount=0;
 
 async function rpc(fn,args){
@@ -133,16 +165,24 @@ const colorOf=id=>COLORS.includes(members[id]?.color)?members[id].color:COLORS[0
 function render(){
   const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<140;
   const all=[...msgs.values()].sort((a,b)=>a.id-b.id).concat(pending);
-  let h='',ld='',la='',lt=0;
+  let h='',ld='',la='',lt=0;const lastMine=[...all].reverse().find(m=>m.member_id===me&&!m.pending);
   for(const m of all){
     const at=new Date(m.created_at),k=dayKey(at),ts=at.getTime();
     if(k!==ld){h+=`<div class="day"><span>${esc(dayLabel(at))}</span></div>`;ld=k;la=''}
     const mine=m.member_id===me,cont=m.member_id===la&&ts-lt<300000;
-    h+=`<div class="row ${mine?'me':'them'}${cont?' cont':''}${m.pending?' pending':''}"><div class="b">${mine?'':`<div class="who" style="color:${colorOf(m.member_id)}">${esc(nameOf(m.member_id))}</div>`}<div>${esc(m.body)}</div><div class="meta">${mine&&!m.pending?`<button class="del" data-id="${Number(m.id)}">حذف</button>`:''}<span>${esc(at.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}))}</span></div></div></div>`;
+    const id=Number(m.id)||0;
+    const content=m.kind==='voice'?`<div class="aud" data-a="${id}"></div>`:`<div>${esc(m.body)}</div>`;
+    const rs=reacts.filter(r=>r.m===id);const groups={};for(const r of rs)(groups[r.e]=groups[r.e]||[]).push(r.u);
+    const chips=Object.keys(groups).length?`<div class="reacts">${Object.entries(groups).map(([e,us])=>`<button class="chip${us.includes(me)?' mine':''}" data-r="${id}" data-e="${esc(e)}" title="${esc(us.map(nameOf).join('، '))}">${esc(e)} ${us.length>1?us.length:''}</button>`).join('')}</div>`:'';
+    let tick='';
+    if(mine&&!m.pending){const others=Object.keys(members).filter(u=>u!==me);const all=others.length&&others.every(u=>(reads[u]||0)>=id);tick=`<span class="tick${all?' read':''}" aria-label="${all?'قرأها الجميع':'وصلت'}">${all||others.some(u=>(reads[u]||0)>=id)?'✓✓':'✓'}</span>`}
+    h+=`<div class="row ${mine?'me':'them'}${cont?' cont':''}${m.pending?' pending':''}"><div class="b" data-m="${m.pending?'':id}">${mine?'':`<div class="who" style="color:${colorOf(m.member_id)}">${esc(nameOf(m.member_id))}</div>`}${content}<div class="meta">${mine&&!m.pending?`<button class="del" data-id="${id}">حذف</button>`:''}<span>${esc(at.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'}))}</span>${tick}</div>${chips}</div></div>`;
+    if(m===lastMine){const who=Object.keys(members).filter(u=>u!==me&&(reads[u]||0)>=id).map(nameOf);if(who.length)h+=`<div class="seen">قرأها: ${esc(who.join('، '))}</div>`}
     la=m.member_id;lt=ts;
   }
   const empty=$('empty');empty.hidden=all.length>0;
   list.innerHTML=h;list.prepend(empty);
+  for(const ph of list.querySelectorAll('.aud[data-a]')){const m=msgs.get(Number(ph.dataset.a));if(m)ph.replaceWith(audioEl(m))}
   if(atBottom||firstLoad)list.scrollTop=list.scrollHeight;
   firstLoad=false;
 }
@@ -157,7 +197,10 @@ async function poll(){
     const keep=new Set(d.ids);let changed=false;
     for(const id of msgs.keys())if(!keep.has(id)){msgs.delete(id);changed=true}
     for(const m of d.messages){if(!msgs.has(m.id)){msgs.set(m.id,m);changed=true}lastId=Math.max(lastId,m.id)}
+    reacts=d.reactions||[];reads=d.reads||{};
+    const ns=JSON.stringify([reacts,reads,d.members]);if(ns!==sig){sig=ns;changed=true}
     sub.textContent=d.members.length+' من أفراد العائلة';
+    markRead();
     $('meBtn').hidden=false;
     if(changed||firstLoad)render();
   }catch(e){
@@ -169,22 +212,99 @@ async function poll(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
 addEventListener('online',poll);
 
-function updSend(){send.disabled=!msg.value.trim()||!token}
+function updSend(){const has=!!msg.value.trim();send.hidden=!has&&canRec;send.disabled=!has||!token;$('mic').hidden=has||!canRec||recState!==null}
 msg.addEventListener('input',()=>{msg.style.height='auto';msg.style.height=Math.min(msg.scrollHeight,140)+'px';updSend();store.set('fc_draft',msg.value)});
 msg.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('form').requestSubmit()}});
 $('form').addEventListener('submit',async e=>{
-  e.preventDefault();const body=msg.value.trim();if(!body||!token)return;
+  e.preventDefault();if(recState){recState.rec.stop();return}const body=msg.value.trim();if(!body||!token)return;
   const p={id:'p'+Date.now(),member_id:me,body,created_at:new Date().toISOString(),pending:true};
   pending.push(p);msg.value='';store.del('fc_draft');msg.style.height='auto';updSend();firstLoad=true;render();
   try{await rpc('send_message',{p_token:token,p_body:body});note.textContent=''}
   catch{note.textContent='تعذّر الإرسال، رجّعت الرسالة لك.';msg.value=body;updSend()}
   pending=pending.filter(x=>x!==p);await poll();firstLoad=true;render();msg.focus();
 });
+const EMOJI=['👍','❤️','😂','😮','😢','🙏'];
+const picker=$('picker');
+function openPicker(bub){
+  const id=Number(bub.dataset.m);if(!id)return;pickFor=id;
+  const mineE=reacts.find(r=>r.m===id&&r.u===me)?.e;
+  picker.innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===mineE}">${e}</button>`).join('');
+  picker.hidden=false;const r=bub.getBoundingClientRect(),w=picker.offsetWidth;
+  picker.style.top=Math.max(8,r.top-56)+'px';picker.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
+}
+async function setReact(id,e){
+  const cur=reacts.find(r=>r.m===id&&r.u===me)?.e;const next=cur===e?'':e;
+  reacts=reacts.filter(r=>!(r.m===id&&r.u===me));if(next)reacts.push({m:id,u:me,e:next});render();
+  try{await rpc('react',{p_token:token,p_id:id,p_emoji:next})}catch{note.textContent='تعذّر حفظ التفاعل.'}
+  poll();
+}
+picker.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&pickFor){setReact(pickFor,b.dataset.e)}picker.hidden=true});
+document.addEventListener('pointerdown',e=>{if(!picker.hidden&&!picker.contains(e.target))picker.hidden=true},true);
+list.addEventListener('scroll',()=>{picker.hidden=true},{passive:true});
+let pressT=null;
+list.addEventListener('pointerdown',e=>{const b=e.target.closest('.b');if(!b||e.target.closest('button'))return;pressT=setTimeout(()=>{pressT=null;openPicker(b)},450)});
+for(const x of['pointerup','pointercancel','pointermove'])list.addEventListener(x,e=>{if(x==='pointermove'&&Math.abs(e.movementY)<3)return;clearTimeout(pressT)});
+list.addEventListener('dblclick',e=>{const b=e.target.closest('.b');if(b&&!e.target.closest('button'))openPicker(b)});
+list.addEventListener('contextmenu',e=>{const b=e.target.closest('.b');if(b){e.preventDefault();openPicker(b)}});
 list.addEventListener('click',async e=>{
+  const c=e.target.closest('.chip');if(c){setReact(Number(c.dataset.r),c.dataset.e);return}
   const b=e.target.closest('.del');if(!b)return;
   if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='متأكد؟';setTimeout(()=>{b.dataset.c='';b.textContent='حذف'},3000);return}
   try{await rpc('delete_message',{p_token:token,p_id:Number(b.dataset.id)});msgs.delete(Number(b.dataset.id));render()}catch{note.textContent='تعذّر الحذف.'}
 });
+
+// read receipts
+let markT=null;
+function markRead(){
+  if(document.visibilityState!=='visible'||!token)return;
+  const top=Math.max(0,...[...msgs.keys()]);if(top<=myRead)return;
+  myRead=top;clearTimeout(markT);markT=setTimeout(()=>rpc('mark_read',{p_token:token,p_id:top}).catch(()=>{myRead=0}),400);
+}
+document.addEventListener('visibilitychange',markRead);addEventListener('focus',markRead);
+
+// voice playback
+const fmt=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+function audioEl(m){
+  let w=audioEls.get(m.id);if(w)return w;
+  w=document.createElement('div');w.className='aud';
+  const btn=document.createElement('button');btn.type='button';btn.innerHTML=PLAY;btn.setAttribute('aria-label','تشغيل');
+  const bar=document.createElement('div');bar.className='abar';const fill=document.createElement('i');bar.append(fill);
+  const len=document.createElement('span');len.className='alen';len.textContent=fmt(m.duration);
+  const a=new Audio();a.preload='none';a.src=SB+'/storage/v1/object/public/voice/'+String(m.audio_path).split('/').map(encodeURIComponent).join('/');
+  btn.onclick=()=>{if(a.paused){if(playing&&playing!==a)playing.pause();playing=a;a.play().catch(()=>{note.textContent='تعذّر تشغيل الرسالة الصوتية.'})}else a.pause()};
+  a.onplay=()=>{btn.innerHTML=PAUSE;btn.setAttribute('aria-label','إيقاف')};
+  a.onpause=a.onended=()=>{btn.innerHTML=PLAY;btn.setAttribute('aria-label','تشغيل');if(a.ended)fill.style.width='0'};
+  a.ontimeupdate=()=>{const d=isFinite(a.duration)&&a.duration>0?a.duration:(m.duration||1);fill.style.width=Math.min(100,a.currentTime/d*100)+'%';len.textContent=fmt(a.currentTime||m.duration)};
+  bar.onclick=e=>{const r=bar.getBoundingClientRect();const f=(r.right-e.clientX)/r.width;const d=isFinite(a.duration)?a.duration:m.duration;if(d)a.currentTime=f*d};
+  w.append(btn,bar,len);audioEls.set(m.id,w);return w;
+}
+
+// voice recording
+canRec=!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
+MIME=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||'';
+function recUI(on){$('rec').hidden=!on;msg.hidden=on;if(on){send.hidden=false;send.disabled=false;$('mic').hidden=true}else updSend()}
+$('mic').addEventListener('click',async()=>{
+  if(recState)return;
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch{note.textContent='اسمح للتطبيق باستخدام الميكروفون من إعدادات الجوال أو المتصفح.';return}
+  const rec=new MediaRecorder(stream,MIME?{mimeType:MIME}:undefined);const chunks=[];const t0=Date.now();
+  recState={rec,stream,chunks,t0,cancel:false};
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(recTimer);const st=recState;recState=null;recUI(false);if(!st.cancel)sendVoice(new Blob(chunks,{type:(rec.mimeType||MIME||'audio/webm').split(';')[0]}),(Date.now()-t0)/1000)};
+  rec.start(1000);recUI(true);note.textContent='';
+  $('rtime').textContent='0:00';recTimer=setInterval(()=>{const s=(Date.now()-t0)/1000;$('rtime').textContent=fmt(s);if(s>=300)rec.stop()},250);
+});
+$('rcancel').addEventListener('click',()=>{if(recState){recState.cancel=true;recState.rec.stop()}});
+async function sendVoice(blob,secs){
+  if(secs<1||!blob.size){note.textContent='التسجيل قصير جداً.';return}
+  note.textContent='جارٍ إرسال الرسالة الصوتية…';
+  try{
+    const r=await fetch(SB+'/functions/v1/upload-voice',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'x-token':token,'Content-Type':blob.type},body:blob});
+    const j=await r.json();if(!r.ok||!j.path)throw new Error(j.error||'upload');
+    await rpc('send_voice',{p_token:token,p_path:j.path,p_duration:Math.round(secs)});
+    note.textContent='';firstLoad=true;await poll();firstLoad=true;render();
+  }catch(e){note.textContent='تعذّر إرسال الرسالة الصوتية. حاول مرة ثانية.'}
+}
 
 // join / profile
 $('cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="لون" aria-pressed="false"></button>`).join('');

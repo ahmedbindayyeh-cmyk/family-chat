@@ -43,7 +43,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#app{display:grid;grid-template-rows:auto auto auto 1fr auto;height:100dvh;max-width:1000px;margin:0 auto}
+#app{display:grid;grid-template-rows:auto auto auto auto 1fr auto;height:100dvh;max-width:1000px;margin:0 auto}
 header{background:var(--head);color:var(--headink);display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
 .logo{width:42px;height:42px;flex:none;border-radius:12px}
 header h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
@@ -127,9 +127,9 @@ html[data-theme=dark] .cbtn{background:var(--me)}
 .tick{font-size:12px;letter-spacing:-3px;margin-inline-start:2px}
 .tick.read{color:#7fd3ff}
 .seen{font-size:12px;color:var(--mute);text-align:start;margin:2px 4px 6px}
-#picker{position:fixed;z-index:6;background:var(--bar);border:1px solid var(--line);border-radius:26px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:4px;display:flex;gap:2px;align-items:center}
+#picker{position:fixed;z-index:6;background:var(--bar);border:1px solid var(--line);border-radius:26px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;align-items:center;max-width:calc(100vw - 16px)}
 #picker button{width:44px;height:44px;border:0;background:none;font-size:26px;border-radius:50%;color:var(--ink)}
-#picker button.rp{font-size:15px;width:auto;padding:0 12px;border-radius:22px;font-weight:600}
+#picker button.rp{font-size:15px;width:auto;padding:0 12px;border-radius:22px;font-weight:600;white-space:nowrap}
 #picker button:hover,#picker button[aria-pressed=true]{background:var(--hover)}
 /* overlays */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:8}
@@ -177,6 +177,17 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 #scanner p{position:absolute;bottom:max(40px,env(safe-area-inset-bottom));inset-inline:0;text-align:center;color:#fff;margin:0}
 #scanner .x{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:12px;color:#fff;background:rgba(255,255,255,.2);width:44px;height:44px}
 #invCode{font:700 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px;margin:8px 0 0;direction:ltr}
+#pinBar{display:flex;align-items:center;gap:6px;background:var(--bar);border-bottom:1px solid var(--line);padding:4px 8px 4px 4px}
+#pinGo{flex:1;border:0;background:none;text-align:start;padding:4px 8px;border-inline-start:3px solid var(--acc);line-height:1.35;overflow:hidden}
+#pinGo b{display:block;font-size:12px;color:var(--mute)}
+#pinGo span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.map{position:relative;width:260px;max-width:100%;height:150px;overflow:hidden;border-radius:12px;margin:3px 0;background:#dfe7d8}
+.map .tiles{position:absolute;width:768px;height:768px;display:grid;grid-template-columns:repeat(3,256px);direction:ltr}
+.map .tiles img{width:256px;height:256px;display:block}
+.map .pinm{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.map small{position:absolute;bottom:2px;right:4px;font-size:9px;background:rgba(255,255,255,.75);color:#333;padding:0 3px;border-radius:3px;direction:ltr}
+.maplink{display:inline-block;margin-top:4px;font-weight:600;color:inherit}
+#locPrev .map{width:100%;height:200px;margin:0 0 8px}
 #prevImg{display:block;max-width:100%;max-height:50dvh;margin:0 auto 10px;border-radius:12px}
 #viewer{position:fixed;inset:0;background:#000;z-index:9;display:grid;place-items:center}
 #viewer img{max-width:100vw;max-height:100dvh;object-fit:contain}
@@ -208,12 +219,14 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </header>
 <div id="banner" hidden><span class="grow" id="btxt"></span><button id="bbtn" hidden>فعّل التنبيهات</button></div>
 <div id="today" hidden></div>
+<div id="pinBar" hidden><button type="button" id="pinGo"><b>📌 رسالة مثبّتة</b><span id="pinTxt"></span></button><button type="button" class="x" id="pinX" aria-label="إلغاء التثبيت">×</button></div>
 <main id="list" aria-live="polite"><div id="empty"><b>أهلاً بالعائلة</b>لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.</div></main>
 <footer>
 <div id="replyBar" hidden><div><b id="rbName"></b><span id="rbText"></span></div><button type="button" class="x" id="rbX" aria-label="إلغاء الرد">×</button></div>
 <div id="menu" hidden role="menu">
 <button type="button" id="mPhoto" role="menuitem">📷 صورة</button>
 <button type="button" id="mVideo" role="menuitem">🎥 فيديو</button>
+<button type="button" id="mLoc" role="menuitem">📍 موقعي</button>
 <button type="button" id="mPoll" role="menuitem">📊 استطلاع سريع</button>
 <button type="button" id="mShop" role="menuitem">🛒 قائمة المشتريات</button>
 </div>
@@ -240,6 +253,15 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 <video id="prevVid" controls playsinline muted hidden></video>
 <input class="inp" id="caption" maxlength="2000" placeholder="أضف تعليقاً (اختياري)" dir="auto">
 <button class="pbtn" id="photoGo">إرسال</button>
+</form></div>
+
+<!-- location -->
+<div class="ov" id="locOv" hidden><form class="sheet" id="locForm">
+<h2>📍 إرسال موقعي <button type="button" class="x" data-close aria-label="إغلاق">×</button></h2>
+<div id="locPrev"></div>
+<p class="hint" id="locAcc"></p>
+<input class="inp" id="locNote" maxlength="200" placeholder="ملاحظة (اختياري) مثلاً: في الطريق 🚗" dir="auto">
+<button class="pbtn" id="locGo">أرسل الموقع</button>
 </form></div>
 
 <!-- poll -->
@@ -346,7 +368,7 @@ const list=$('list'),msg=$('msg'),send=$('send'),note=$('note'),sub=$('sub');
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 let canRec=false,recState=null,recTimer=null,MIME='';
 let reacts=[],reads={},sig='',myRead=0,audioEls=new Map(),imgEls=new Map(),vidEls=new Map(),playing=null,pickFor=null;
-let polls={},typing=[],shopping=[],events=[],muteUntil=null,replyTo=null,cornerSig='';
+let pin=null,polls={},typing=[],shopping=[],events=[],muteUntil=null,replyTo=null,cornerSig='';
 let token=store.get('fc_token'),me=null,members={},msgs=new Map(),lastId=0,pending=[],firstLoad=true,picked=COLORS[0],timer=null,failCount=0;
 
 async function rpc(fn,args){
@@ -369,6 +391,7 @@ function snippet(m){
   if(m.kind==='voice')return '🎤 رسالة صوتية';
   if(m.image_path)return '📷 صورة'+(m.body?' · '+m.body:'');
   if(m.video_path)return '🎥 فيديو'+(m.body?' · '+m.body:'');
+  if(m.lat!=null)return m.body||'📍 موقع';
   if(isPoll(m))return '📊 '+m.body;
   return m.body;
 }
@@ -394,6 +417,7 @@ function render(){
     let content='';
     if(m.reply_to){const q=msgs.get(Number(m.reply_to));content+=`<button type="button" class="quote" data-go="${Number(m.reply_to)}"><b>${esc(q?nameOf(q.member_id):'')}</b><span>${esc(snippet(q))}</span></button>`}
     if(m.kind==='voice')content+=`<div class="aud" data-a="${id}"></div>`;
+    else if(m.lat!=null){content+=mapHtml(m.lat,m.lng)+`<div class="txt" dir="auto">${fmtText(m.body)}</div><a class="maplink" href="${mapsUrl(m.lat,m.lng)}" target="_blank" rel="noopener">🗺️ افتح في الخرائط</a>`}
     else if(m.video_path){content+=`<div data-vid="${id}"></div>`;if(m.body)content+=`<div class="txt" dir="auto">${fmtText(m.body)}</div>`}
     else if(m.image_path){content+=`<div data-img="${id}"></div>`;if(m.body)content+=`<div class="txt" dir="auto">${fmtText(m.body)}</div>`}
     else if(polls[id])content+=pollHtml(id);
@@ -414,6 +438,13 @@ function render(){
   if(atBottom||firstLoad)list.scrollTop=list.scrollHeight;
   firstLoad=false;
 }
+function mapHtml(lat,lng){
+  const z=16,n=2**z,x=(lng+180)/360*n,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
+  const tx=Math.floor(x),ty=Math.floor(y),px=(x-tx)*256,py=(y-ty)*256;let t='';
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=((tx+i)%n+n)%n,Y=ty+j;t+=Y<0||Y>=n?'<i></i>':`<img alt="" loading="lazy" onerror="this.style.visibility='hidden'" src="https://tile.openstreetmap.org/${z}/${X}/${Y}.png">`}
+  return `<div class="map"><div class="tiles" style="left:calc(50% - ${(px+256).toFixed(1)}px);top:calc(50% - ${(py+256).toFixed(1)}px)">${t}</div><span class="pinm">📍</span><small>© OpenStreetMap</small></div>`;
+}
+const mapsUrl=(lat,lng)=>isIOS?`https://maps.apple.com/?q=${lat},${lng}&ll=${lat},${lng}`:`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 function vidEl(m){
   let el=vidEls.get(m.id);if(el)return el;
   el=document.createElement('video');el.className='vid';el.controls=true;el.playsInline=true;el.preload='metadata';
@@ -460,7 +491,7 @@ async function poll(){
     reacts=d.reactions||[];reads=d.reads||{};
     const pp={};for(const p of d.polls||[])pp[p.m]=p;polls=pp;
     typing=d.typing||[];muteUntil=d.mute_until||null;
-    shopping=d.shopping||[];events=d.events||[];
+    shopping=d.shopping||[];events=d.events||[];pin=d.pin||null;showPin();
     const ns=JSON.stringify([reacts,reads,d.members,d.polls]);if(ns!==sig){sig=ns;changed=true}
     const cs=JSON.stringify([shopping,events,d.members]);if(cs!==cornerSig){cornerSig=cs;renderCorner()}
     showTyping();updMute();
@@ -539,9 +570,9 @@ const picker=$('picker');
 function openPicker(bub){
   const id=Number(bub.dataset.m);if(!id)return;pickFor=id;
   const mineE=reacts.find(r=>r.m===id&&r.u===me)?.e;
-  picker.innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===mineE}">${e}</button>`).join('')+`<button type="button" class="rp" data-act="reply">↩ رد</button>`;
+  picker.innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===mineE}">${e}</button>`).join('')+`<button type="button" class="rp" data-act="reply">↩ رد</button><button type="button" class="rp" data-act="pin">${pin&&pin.m===id?'إلغاء التثبيت':'📌 تثبيت'}</button>`;
   picker.hidden=false;const r=bub.getBoundingClientRect(),w=picker.offsetWidth;
-  picker.style.top=Math.max(8,r.top-56)+'px';picker.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
+  picker.style.top=Math.max(8,r.top-picker.offsetHeight-8)+'px';picker.style.left=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2))+'px';
 }
 async function setReact(id,e){
   const cur=reacts.find(r=>r.m===id&&r.u===me)?.e;const next=cur===e?'':e;
@@ -549,7 +580,7 @@ async function setReact(id,e){
   try{await rpc('react',{p_token:token,p_id:id,p_emoji:next})}catch{note.textContent='تعذّر حفظ التفاعل.'}
   poll();
 }
-picker.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&pickFor){if(b.dataset.act==='reply')setReply(pickFor);else setReact(pickFor,b.dataset.e)}picker.hidden=true});
+picker.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&pickFor){if(b.dataset.act==='reply')setReply(pickFor);else if(b.dataset.act==='pin')setPin(pin&&pin.m===pickFor?null:pickFor);else setReact(pickFor,b.dataset.e)}picker.hidden=true});
 document.addEventListener('pointerdown',e=>{
   if(!picker.hidden&&!picker.contains(e.target))picker.hidden=true;
   if(!$('menu').hidden&&!$('menu').contains(e.target)&&e.target.closest('#plus')===null)$('menu').hidden=true;
@@ -588,6 +619,35 @@ $('pollForm').addEventListener('submit',async e=>{
   try{await rpc('send_poll',{p_token:token,p_question:q,p_options:opts});closeOv('pollOv');firstLoad=true;await poll();firstLoad=true;render()}
   catch{$('perr').textContent='تعذّر إرسال الاستطلاع. حاول مرة ثانية.'}
   $('pollGo').disabled=false;
+});
+
+// pin
+function showPin(){
+  const bar=$('pinBar');if(!pin||!pin.msg){bar.hidden=true;return}
+  $('pinTxt').textContent=nameOf(pin.msg.member_id)+': '+snippet(pin.msg);bar.hidden=false;
+}
+async function setPin(id){pin=id?{m:id,by:me,msg:msgs.get(id)}:null;showPin();try{await rpc('pin_message',{p_token:token,p_id:id})}catch{note.textContent='تعذّر التثبيت.'}poll()}
+$('pinX').addEventListener('click',()=>setPin(null));
+$('pinGo').addEventListener('click',()=>{if(!pin)return;const t=list.querySelector(`.b[data-m="${pin.m}"]`);if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1500)}else note.textContent='الرسالة المثبّتة قديمة وما تظهر في آخر الرسائل.'});
+
+// location
+let locData=null;
+$('mLoc').addEventListener('click',()=>{
+  $('menu').hidden=true;
+  if(!navigator.geolocation){note.textContent='هذا الجهاز ما يدعم تحديد الموقع.';return}
+  note.textContent='جارٍ تحديد موقعك…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    note.textContent='';locData={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)};
+    $('locPrev').innerHTML=mapHtml(locData.lat,locData.lng);
+    $('locAcc').textContent=p.coords.accuracy?'الدقة تقريباً '+Math.round(p.coords.accuracy).toLocaleString('ar')+' متر':'';
+    $('locNote').value='';openOv('locOv');
+  },e=>{note.textContent=e.code===1?'اسمح للتطبيق باستخدام الموقع من إعدادات الجوال (الخصوصية ← خدمات الموقع).':'ما قدرنا نحدد موقعك. جرّب مرة ثانية في مكان مفتوح.'},{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+});
+$('locForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!locData)return;$('locGo').disabled=true;
+  try{await rpc('send_location',{p_token:token,p_lat:locData.lat,p_lng:locData.lng,p_note:$('locNote').value.trim()});closeOv('locOv');locData=null;firstLoad=true;await poll();firstLoad=true;render()}
+  catch{note.textContent='تعذّر إرسال الموقع. حاول مرة ثانية.'}
+  $('locGo').disabled=false;
 });
 
 // attach menu

@@ -188,3 +188,4 @@ on conflict (id) do nothing;
 -- messages.video_path; messages_body_check allows empty body when image_path or video_path is set
 -- bucket `videos` (public, 50 MB); edge fn video-upload-url returns a signed upload URL; RPC send_video
 -- table invites(token_hash, created_by, expires_at) + RPCs create_invite (7 days) and join_invite
+-- pin + location: messages.lat/lng; table pinned (single row); RPCs pin_message, send_location (body '📍 ...'); get_chat returns pin

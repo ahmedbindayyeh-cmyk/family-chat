@@ -183,3 +183,8 @@ end $$;
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', true, 8388608, array['image/jpeg','image/png','image/webp','image/gif'])
 on conflict (id) do nothing;
+
+-- later the same day: videos and invite QR
+-- messages.video_path; messages_body_check allows empty body when image_path or video_path is set
+-- bucket `videos` (public, 50 MB); edge fn video-upload-url returns a signed upload URL; RPC send_video
+-- table invites(token_hash, created_by, expires_at) + RPCs create_invite (7 days) and join_invite

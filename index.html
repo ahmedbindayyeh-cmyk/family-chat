@@ -138,8 +138,8 @@ html[data-theme=dark] .cbtn{background:var(--me)}
 #lv.back{transform:none}
 .cInfo{position:relative;z-index:1;text-align:center;padding:max(90px,calc(env(safe-area-inset-top) + 70px)) 20px 0;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .cAv{width:112px;height:112px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;font-size:46px;font-weight:700;color:#fff;box-shadow:0 0 0 10px rgba(255,255,255,.07)}
-#callScr.vid .cAv{display:none}
-#callScr.vid .cInfo{padding-top:max(40px,calc(env(safe-area-inset-top) + 24px))}
+#callScr.live .cAv{display:none}
+#callScr.live .cInfo{padding-top:max(40px,calc(env(safe-area-inset-top) + 24px))}
 #cName{font-size:26px;font-weight:700}
 #cStat{font-size:16px;opacity:.85;margin-top:6px}
 .cCtl{position:absolute;bottom:max(34px,calc(env(safe-area-inset-bottom) + 20px));inset-inline:0;display:flex;justify-content:center;gap:22px;z-index:3;flex-wrap:wrap;padding:0 12px}
@@ -1074,7 +1074,7 @@ function getMedia(video,facing){return navigator.mediaDevices.getUserMedia({audi
 function showScr(){
   const id=call.peer;$('cName').textContent=nameOf(id);
   const av=$('cAv');av.textContent=(nameOf(id).trim()[0]||'؟');av.style.background=colorOf(id);
-  $('callScr').classList.toggle('vid',!!call.video);$('callScr').hidden=false;
+  $('callScr').classList.toggle('isvid',!!call.video);$('callScr').hidden=false;
   $('cIn').hidden=call.role!=='in';$('cOn').hidden=call.role==='in';
   $('cCam').hidden=$('cFlip').hidden=!call.video;
   $('cMute').classList.remove('on');$('cCam').classList.remove('on');
@@ -1082,7 +1082,7 @@ function showScr(){
 function showLocal(){if(!call.video)return;const lv=$('lv');lv.srcObject=call.stream;lv.hidden=false;lv.classList.remove('back');lv.play().catch(()=>{})}
 function newPc(){
   const pc=new RTCPeerConnection(ICE);
-  pc.ontrack=e=>{const rv=$('rv');const st=e.streams[0]||new MediaStream([e.track]);if(rv.srcObject!==st){rv.srcObject=st}rv.play().catch(()=>{})};
+  pc.ontrack=e=>{const rv=$('rv');const st=e.streams[0]||new MediaStream([e.track]);if(rv.srcObject!==st){rv.srcObject=st}rv.play().catch(()=>{});if(e.track.kind==='video')$('callScr').classList.add('live')};
   pc.onconnectionstatechange=()=>{
     if(!call||call.pc!==pc)return;const s=pc.connectionState;
     if(s==='connected'){if(!call.t0){call.t0=Date.now();tick()}}
@@ -1130,7 +1130,7 @@ async function accept(){
   const c0=call;if(!c0||c0.role!=='in'||c0.accepting)return;c0.accepting=true;
   stopRing();$('cIn').hidden=true;$('cOn').hidden=false;cStat('جارٍ الاتصال…');
   try{c0.stream=await getMedia(c0.video)}catch{
-    try{c0.stream=await getMedia(false);c0.video=false;$('callScr').classList.remove('vid');$('cCam').hidden=$('cFlip').hidden=true}
+    try{c0.stream=await getMedia(false);c0.video=false;$('callScr').classList.remove('isvid');$('cCam').hidden=$('cFlip').hidden=true}
     catch{cStat('لازم تسمح للتطبيق بالمايك.');rpc('end_call',{p_token:token,p_id:c0.id}).catch(()=>{});setTimeout(()=>{if(call===c0)cleanup()},2500);return}}
   if(call!==c0){c0.stream.getTracks().forEach(t=>t.stop());return}
   showLocal();const pc=c0.pc=newPc();c0.stream.getTracks().forEach(t=>pc.addTrack(t,c0.stream));
@@ -1145,7 +1145,7 @@ function cleanup(){
   clearTimeout(c.poll);clearTimeout(c.tk);
   try{c.stream&&c.stream.getTracks().forEach(t=>t.stop())}catch{}
   try{c.pc&&c.pc.close()}catch{}
-  $('rv').srcObject=null;$('lv').srcObject=null;$('lv').hidden=true;$('callScr').hidden=true;
+  $('rv').srcObject=null;$('lv').srcObject=null;$('lv').hidden=true;$('callScr').hidden=true;$('callScr').classList.remove('live');
 }
 $('cAcc').addEventListener('click',accept);
 $('cDec').addEventListener('click',hangup);

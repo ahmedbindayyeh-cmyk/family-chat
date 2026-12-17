@@ -189,3 +189,8 @@ on conflict (id) do nothing;
 -- bucket `videos` (public, 50 MB); edge fn video-upload-url returns a signed upload URL; RPC send_video
 -- table invites(token_hash, created_by, expires_at) + RPCs create_invite (7 days) and join_invite
 -- pin + location: messages.lat/lng; table pinned (single row); RPCs pin_message, send_location (body '📍 ...'); get_chat returns pin
+
+-- 2026-12-17 calls: table public.calls (caller, callee, video, status ringing/accepted/ended/declined/missed,
+-- offer, answer); RPCs start_call, get_call, answer_call, end_call, ringing, call_targets;
+-- trigger calls_push -> private.on_call -> push edge function {call, secret} rings the callee.
+-- A caller hanging up (or timing out) while ringing posts a "missed call" message.

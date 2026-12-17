@@ -317,7 +317,7 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </section>
 </div></div>
 
-<div id="scanner" hidden><video id="scanVid" playsinline muted></video><div class="frame"></div><p>وجّه الكاميرا على باركود الدعوة</p><button type="button" class="x" id="scanX" aria-label="إغلاق">×</button></div>
+<div id="scanner" hidden><video id="scanVid" playsinline muted></video><div class="frame"></div><p>وجّه الكاميرا على باركود الدعوة<br><button type="button" class="lbtn" id="scanSnap" style="color:#fff;text-decoration:underline">ما اشتغلت؟ صوّر الباركود بدلاً من ذلك</button></p><button type="button" class="x" id="scanX" aria-label="إغلاق">×</button></div>
 <div id="viewer" hidden><img alt=""><button type="button" class="x" aria-label="إغلاق">×</button><a target="_blank" rel="noopener" download>فتح الصورة الأصلية</a></div>
 
 <div id="join" hidden>
@@ -325,7 +325,9 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 <h2 id="jt">مين معنا؟</h2>
 <p id="jp">ادخل رمز العائلة واسمك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.</p>
 <div id="codeWrap"><label for="code">رمز العائلة أو رمز الدعوة</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="مثلاً: K7QM-3XPA">
-<button type="button" class="lbtn" id="scanBtn">📷 امسح باركود الدعوة</button></div>
+<button type="button" class="lbtn" id="scanBtn">📷 امسح باركود الدعوة</button>
+<button type="button" class="lbtn" id="snapBtn">📸 صوّر الباركود بالكاميرا</button>
+<input type="file" id="snapIn" accept="image/*" capture="environment" hidden></div>
 <label for="nm">اسمك</label><input id="nm" maxlength="30" placeholder="مثلاً: أبو أحمد">
 <div class="cols" id="cols"></div>
 <button class="go" type="submit" id="jgo">ادخل الدردشة</button>
@@ -678,7 +680,8 @@ $('scanBtn').addEventListener('click',async()=>{
   $('jerr').textContent='';
   try{
     const [st]=await Promise.all([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}),window.BarcodeDetector?Promise.resolve():loadJsQR()]);
-    scanStream=st;const v=$('scanVid');v.srcObject=st;$('scanner').hidden=false;await v.play();
+    scanStream=st;const v=$('scanVid');v.muted=true;v.setAttribute('playsinline','');v.setAttribute('autoplay','');v.srcObject=st;$('scanner').hidden=false;await v.play();
+    setTimeout(()=>{if(scanStream&&!v.videoWidth){$('snapBtn').hidden=false}},4000);
     const det=window.BarcodeDetector?new BarcodeDetector({formats:['qr_code']}):null;
     const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});let busy=false;
     const tick=async()=>{
@@ -687,12 +690,28 @@ $('scanBtn').addEventListener('click',async()=>{
         try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue||null}
           else{const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;ctx.drawImage(v,0,0,w,h);const r=jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});txt=r?.data||null}}catch{}
         busy=false;
-        if(txt){const inv=inviteFrom(txt);if(inv){stopScan();$('code').value=inv.length===8?inv.slice(0,4)+'-'+inv.slice(4):inv;$('nm').focus();$('jerr').textContent='';$('jp').textContent='تم قراءة الدعوة ✓ اكتب اسمك واختر لونك.';return}}}
+        if(txt){const inv=inviteFrom(txt);if(inv){stopScan();gotInvite(inv);return}}}
       scanRaf=requestAnimationFrame(tick)};
     tick();
-  }catch{stopScan();$('jerr').textContent='ما قدرنا نفتح الكاميرا. اسمح للتطبيق باستخدام الكاميرا، أو اكتب رمز الدعوة.'}
+  }catch{stopScan();$('snapBtn').hidden=false;$('jerr').textContent='الكاميرا المباشرة ما اشتغلت هنا. اضغط «📸 صوّر الباركود بالكاميرا» تحت، أو اكتب الرمز القصير.'}
 });
 $('scanX').addEventListener('click',stopScan);
+function gotInvite(inv){$('code').value=inv.length===8?inv.slice(0,4)+'-'+inv.slice(4):inv;$('nm').focus();$('jerr').textContent='';$('jp').textContent='تم قراءة الدعوة ✓ اكتب اسمك واختر لونك.'}
+function snap(){stopScan();$('snapIn').value='';$('snapIn').click()}
+$('snapBtn').addEventListener('click',snap);$('scanSnap').addEventListener('click',snap);
+$('snapIn').addEventListener('change',async()=>{
+  const f=$('snapIn').files[0];if(!f)return;$('jerr').textContent='جارٍ قراءة الباركود…';
+  try{
+    await loadJsQR();
+    let src;try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{src=await loadImg(URL.createObjectURL(f))}
+    const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight;let txt=null;
+    for(const M of [1000,1600,700,2200]){const s=Math.min(1,M/Math.max(W,H));const w=Math.round(W*s),h=Math.round(H*s);
+      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);
+      const r=jsQR(x.getImageData(0,0,w,h).data,w,h);if(r?.data){txt=r.data;break}}
+    const inv=txt&&inviteFrom(txt);
+    if(inv)gotInvite(inv);else $('jerr').textContent='ما قدرنا نقرأ الباركود من الصورة. قرّب الكاميرا وصوّره مرة ثانية، أو اكتب الرمز القصير اللي تحته.';
+  }catch{$('jerr').textContent='ما قدرنا نقرأ الصورة. اكتب الرمز القصير اللي تحت الباركود.'}
+});
 
 $('invShare').addEventListener('click',async()=>{if(!invUrl)return;if(navigator.share){try{await navigator.share({title:'دردشة العائلة',text:'ادخل دردشة العائلة من هذا الرابط:',url:invUrl})}catch{}}else $('invCopy').click()});
 $('invCopy').addEventListener('click',async()=>{if(!invUrl)return;try{await navigator.clipboard.writeText(invUrl);$('invExp').textContent='تم نسخ الرابط ✓'}catch{prompt('انسخ الرابط:',invUrl)}});

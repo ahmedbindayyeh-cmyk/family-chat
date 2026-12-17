@@ -171,6 +171,12 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 .vid{display:block;max-width:100%;width:320px;height:auto;border-radius:12px;margin:3px 0;background:#000;max-height:460px}
 #qrBox{background:#fff;border-radius:16px;padding:12px;display:inline-block;margin:6px auto;min-width:200px;min-height:200px}
 #qrBox svg{display:block;width:min(70vw,280px);height:auto}
+#scanner{position:fixed;inset:0;background:#000;z-index:11;display:grid;place-items:center}
+#scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scanner .frame{position:relative;width:min(70vw,280px);aspect-ratio:1;border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+#scanner p{position:absolute;bottom:max(40px,env(safe-area-inset-bottom));inset-inline:0;text-align:center;color:#fff;margin:0}
+#scanner .x{position:absolute;top:max(12px,env(safe-area-inset-top));inset-inline-end:12px;color:#fff;background:rgba(255,255,255,.2);width:44px;height:44px}
+#invCode{font:700 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px;margin:8px 0 0;direction:ltr}
 #prevImg{display:block;max-width:100%;max-height:50dvh;margin:0 auto 10px;border-radius:12px}
 #viewer{position:fixed;inset:0;background:#000;z-index:9;display:grid;place-items:center}
 #viewer img{max-width:100vw;max-height:100dvh;object-fit:contain}
@@ -277,7 +283,8 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 <div class="ov" id="inviteOv" hidden><div class="sheet" style="text-align:center">
 <h2>باركود الدعوة <button type="button" class="x" data-close aria-label="إغلاق">×</button></h2>
 <div id="qrBox" aria-label="باركود الدعوة"></div>
-<p class="hint" id="invTxt">خل فرد العائلة يفتح كاميرا جواله ويوجهها على الباركود.</p>
+<div id="invCode"></div>
+<p class="hint" id="invTxt">إذا التطبيق منزّل عنده: يفتحه ويضغط «امسح باركود الدعوة» أو يكتب هذا الرمز. وإذا مو منزّل: يصوّر الباركود بكاميرا الجوال.</p>
 <div class="seg" style="justify-content:center;margin-top:10px"><button type="button" id="invShare">شارك الرابط</button><button type="button" id="invCopy">انسخ الرابط</button></div>
 <p class="hint" id="invExp"></p>
 </div></div>
@@ -310,13 +317,15 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </section>
 </div></div>
 
+<div id="scanner" hidden><video id="scanVid" playsinline muted></video><div class="frame"></div><p>وجّه الكاميرا على باركود الدعوة</p><button type="button" class="x" id="scanX" aria-label="إغلاق">×</button></div>
 <div id="viewer" hidden><img alt=""><button type="button" class="x" aria-label="إغلاق">×</button><a target="_blank" rel="noopener" download>فتح الصورة الأصلية</a></div>
 
 <div id="join" hidden>
 <form class="card" id="jform">
 <h2 id="jt">مين معنا؟</h2>
 <p id="jp">ادخل رمز العائلة واسمك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.</p>
-<div id="codeWrap"><label for="code">رمز العائلة</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="xxxx-0000-xxxx"></div>
+<div id="codeWrap"><label for="code">رمز العائلة أو رمز الدعوة</label><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="مثلاً: K7QM-3XPA">
+<button type="button" class="lbtn" id="scanBtn">📷 امسح باركود الدعوة</button></div>
 <label for="nm">اسمك</label><input id="nm" maxlength="30" placeholder="مثلاً: أبو أحمد">
 <div class="cols" id="cols"></div>
 <button class="go" type="submit" id="jgo">ادخل الدردشة</button>
@@ -654,10 +663,37 @@ $('inviteBtn').addEventListener('click',async()=>{
   try{
     const [r]=await Promise.all([rpc('create_invite',{p_token:token}),loadQR()]);
     invUrl=location.origin+location.pathname+'?invite='+r.invite;
+    $('invCode').textContent=r.invite.length===8?r.invite.slice(0,4)+'-'+r.invite.slice(4):'';
     const q=qrcode(0,'M');q.addData(invUrl);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
     $('invExp').textContent='الدعوة صالحة لمدة ٧ أيام، حتى '+new Date(r.expires_at).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})+'.';
   }catch{$('invExp').textContent='تعذّر تجهيز الدعوة. تأكد من الاتصال وحاول مرة ثانية.'}
 });
+// scanner
+let scanStream=null,scanRaf=0;
+function loadJsQR(){return window.jsQR?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='jsqr.min.js';s.onload=res;s.onerror=rej;document.head.append(s)})}
+function stopScan(){cancelAnimationFrame(scanRaf);if(scanStream)scanStream.getTracks().forEach(t=>t.stop());scanStream=null;$('scanner').hidden=true}
+function inviteFrom(v){v=String(v||'').trim();const m=v.match(/[?&]invite=([A-Za-z0-9]+)/);if(m)return m[1];
+  const c=v.replace(/[\s-]/g,'');if(/^[A-Za-z0-9]{8}$/.test(c)||/^[0-9a-f]{24}$/.test(c))return c;return null}
+$('scanBtn').addEventListener('click',async()=>{
+  $('jerr').textContent='';
+  try{
+    const [st]=await Promise.all([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}),window.BarcodeDetector?Promise.resolve():loadJsQR()]);
+    scanStream=st;const v=$('scanVid');v.srcObject=st;$('scanner').hidden=false;await v.play();
+    const det=window.BarcodeDetector?new BarcodeDetector({formats:['qr_code']}):null;
+    const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});let busy=false;
+    const tick=async()=>{
+      if(!scanStream)return;
+      if(!busy&&v.readyState>=2){busy=true;let txt=null;
+        try{if(det){const r=await det.detect(v);txt=r[0]?.rawValue||null}
+          else{const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;ctx.drawImage(v,0,0,w,h);const r=jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});txt=r?.data||null}}catch{}
+        busy=false;
+        if(txt){const inv=inviteFrom(txt);if(inv){stopScan();$('code').value=inv.length===8?inv.slice(0,4)+'-'+inv.slice(4):inv;$('nm').focus();$('jerr').textContent='';$('jp').textContent='تم قراءة الدعوة ✓ اكتب اسمك واختر لونك.';return}}}
+      scanRaf=requestAnimationFrame(tick)};
+    tick();
+  }catch{stopScan();$('jerr').textContent='ما قدرنا نفتح الكاميرا. اسمح للتطبيق باستخدام الكاميرا، أو اكتب رمز الدعوة.'}
+});
+$('scanX').addEventListener('click',stopScan);
+
 $('invShare').addEventListener('click',async()=>{if(!invUrl)return;if(navigator.share){try{await navigator.share({title:'دردشة العائلة',text:'ادخل دردشة العائلة من هذا الرابط:',url:invUrl})}catch{}}else $('invCopy').click()});
 $('invCopy').addEventListener('click',async()=>{if(!invUrl)return;try{await navigator.clipboard.writeText(invUrl);$('invExp').textContent='تم نسخ الرابط ✓'}catch{prompt('انسخ الرابط:',invUrl)}});
 
@@ -816,7 +852,7 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 const INVITE=new URLSearchParams(location.search).get('invite');
 function showJoin(isNew){
   $('codeWrap').hidden=!isNew||!!INVITE;$('jt').textContent=isNew?'مين معنا؟':'اسمي ولوني';$('jcancel').hidden=isNew;
-  $('jp').textContent=isNew&&INVITE?'وصلتك دعوة لدردشة العائلة 🎉 اكتب اسمك واختر لونك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم.':isNew?'ادخل رمز العائلة واسمك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.':'غيّر اسمك أو لونك.';
+  $('jp').textContent=isNew&&INVITE?'وصلتك دعوة لدردشة العائلة 🎉 اكتب اسمك واختر لونك. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم.':isNew?'اكتب رمز العائلة أو رمز الدعوة، أو امسح باركود الدعوة من جوال أحد أفراد العائلة. إذا دخلت قبل من جهاز ثاني، اكتب نفس الاسم وترجع لحسابك.':'غيّر اسمك أو لونك.';
   if(!isNew&&members[me]){$('nm').value=members[me].name;picked=colorOf(me)}
   const c=new URLSearchParams(location.search).get('code');if(c&&isNew)$('code').value=c;
   $('ios').hidden=!(isIOS&&!standalone&&isNew);
@@ -829,9 +865,10 @@ $('jform').addEventListener('submit',async e=>{
   $('jgo').disabled=true;
   try{
     if(token){await rpc('update_me',{p_token:token,p_name:name,p_color:picked})}
-    else{const r=INVITE&&$('codeWrap').hidden?await rpc('join_invite',{p_invite:INVITE,p_name:name,p_color:picked}):await rpc('join_family',{p_code:$('code').value,p_name:name,p_color:picked});token=r.token;store.set('fc_token',token);history.replaceState(null,'',location.pathname)}
+    else{const inv=INVITE&&$('codeWrap').hidden?INVITE:inviteFrom($('code').value);
+      const r=inv?await rpc('join_invite',{p_invite:inv,p_name:name,p_color:picked}):await rpc('join_family',{p_code:$('code').value,p_name:name,p_color:picked});token=r.token;store.set('fc_token',token);history.replaceState(null,'',location.pathname)}
     $('join').hidden=true;firstLoad=true;await poll();updSend();setupBanner();
-  }catch(err){if(/bad_invite/.test(err.message)){$('codeWrap').hidden=false;$('jerr').textContent='الدعوة انتهت أو غير صحيحة. اطلب باركود جديد أو اكتب رمز العائلة.';$('jgo').disabled=false;return}
+  }catch(err){if(/bad_invite/.test(err.message)){$('codeWrap').hidden=false;$('jerr').textContent='رمز الدعوة انتهى أو غير صحيح. اطلب باركود جديد أو اكتب رمز العائلة.';$('jgo').disabled=false;return}
     $('jerr').textContent=/wrong_code/.test(err.message)?'الرمز غير صحيح.':/name_taken/.test(err.message)?'هذا الاسم مستخدم لفرد آخر.':'تعذّر الاتصال، حاول مرة أخرى.'}
   $('jgo').disabled=false;
 });

@@ -332,6 +332,9 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </div>
 <p class="hint" id="muteTxt"></p>
 <p class="hint">حتى لو كتمت، يوصلك تنبيه لما أحد يكتب <b>@اسمك</b> أو <b>@الكل</b>.</p>
+<h3>🔔 نغمة الرسائل داخل التطبيق</h3>
+<div class="seg" id="toneSeg"><button type="button" data-v="strong">قوية</button><button type="button" data-v="bell">جرس</button><button type="button" data-v="soft">هادئة</button><button type="button" data-v="off">بدون</button></div>
+<p class="hint">تشتغل لما يكون التطبيق مفتوح. لما يكون الجوال مقفل، الصوت من إعدادات الآيفون: الإعدادات ← الأصوات والحس اللمسي.</p>
 <h3>🌙 المظهر</h3>
 <div class="seg" id="themeSeg"><button type="button" data-v="light">فاتح</button><button type="button" data-v="dark">ليلي</button></div>
 <h3>🔤 حجم الخط</h3>
@@ -529,7 +532,9 @@ async function poll(){
     const mm={};for(const x of d.members)mm[x.id]=x;members=mm;
     const keep=new Set(d.ids);let changed=false;
     for(const id of msgs.keys())if(!keep.has(id)){msgs.delete(id);changed=true}
-    for(const m of d.messages){if(!msgs.has(m.id)){msgs.set(m.id,m);changed=true}lastId=Math.max(lastId,m.id)}
+    let fresh=false;
+    for(const m of d.messages){if(!msgs.has(m.id)){msgs.set(m.id,m);changed=true;if(lastId&&m.member_id!==d.me)fresh=true}lastId=Math.max(lastId,m.id)}
+    if(fresh){const mt=d.mute_until?new Date(d.mute_until):null;if(!(mt&&(isNaN(mt)||mt>new Date())))playTone()}
     reacts=d.reactions||[];reads=d.reads||{};
     const pp={};for(const p of d.polls||[])pp[p.m]=p;polls=pp;
     typing=d.typing||[];muteUntil=d.mute_until||null;
@@ -848,7 +853,32 @@ function applyTheme(t){
 $('themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyTheme(b.dataset.v)});
 function applySize(z){if(z)document.documentElement.dataset.size=z;else delete document.documentElement.dataset.size;if(z)store.set('fc_size',z);else store.del('fc_size');pressSeg('sizeSeg',b=>b.dataset.v===(z||''))}
 $('sizeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applySize(b.dataset.v)});
-$('setBtn').addEventListener('click',()=>{updMute();applyTheme(store.get('fc_theme'));applySize(store.get('fc_size')||'');openOv('setOv')});
+// in-app message tone (Web Audio; unlocked on first touch for iPhone)
+let actx=null;
+function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+const TONES={
+  strong:[[880,0,.16],[1320,.17,.16],[880,.36,.16],[1320,.53,.26]],
+  bell:[[1046.5,0,.9],[1568,0,.9],[1318.5,.3,1]],
+  soft:[[660,0,.18],[880,.16,.3]]};
+function playTone(force){
+  const k=force||store.get('fc_tone')||'strong';if(k==='off'||!TONES[k])return;
+  unlockAudio();if(!actx)return;
+  const t0=actx.currentTime+.02,gain=k==='soft'?.35:.9;
+  const comp=actx.createDynamicsCompressor();comp.connect(actx.destination);
+  for(const [f,at,dur] of TONES[k]){
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type=k==='strong'?'square':'sine';o.frequency.value=f;
+    const peak=k==='strong'?gain*.45:gain;
+    g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(peak,t0+at+.01);
+    g.gain.exponentialRampToValueAtTime(.001,t0+at+dur);
+    o.connect(g);g.connect(comp);o.start(t0+at);o.stop(t0+at+dur+.05);
+  }
+  if(navigator.vibrate)try{navigator.vibrate(k==='soft'?120:[200,80,200])}catch{}
+}
+function applyTone(k){store.set('fc_tone',k);pressSeg('toneSeg',b=>b.dataset.v===k)}
+$('toneSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){applyTone(b.dataset.v);playTone(b.dataset.v)}});
+$('setBtn').addEventListener('click',()=>{applyTone(store.get('fc_tone')||'strong');updMute();applyTheme(store.get('fc_theme'));applySize(store.get('fc_size')||'');openOv('setOv')});
 $('editMe').addEventListener('click',()=>{closeOv('setOv');showJoin(false)});
 
 // family corner

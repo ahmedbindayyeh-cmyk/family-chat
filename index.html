@@ -1164,12 +1164,17 @@ $('cFlip').addEventListener('click',async()=>{
 });
 $('callBtn').addEventListener('click',()=>{
   const others=Object.values(members).filter(m=>m.id!==me);
+  if(!(window.RTCPeerConnection&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
+    const ios=/OS (\d+)_(\d+)/.exec(navigator.userAgent);
+    $('callList').innerHTML='<p class="hint">هذا الجهاز ما يسمح بالمكالمات من التطبيق. حدّث نظام الجوال، وتأكد إن «وضع القفل» (Lockdown Mode) مطفي من الإعدادات › الخصوصية والأمان.'+(ios?'<br>نسخة iOS: '+ios[1]+'.'+ios[2]:'')+(!window.RTCPeerConnection?'<br>(WebRTC غير متاح)':'')+(!navigator.mediaDevices?'<br>(الكاميرا والمايك غير متاحين)':'')+'</p>';
+    openOv('callOv');return;
+  }
   $('callList').innerHTML=others.length?others.map(m=>`<div class="crow"><span class="cdot" style="background:${colorOf(m.id)}">${esc((m.name||'؟').trim()[0]||'؟')}</span><b dir="auto">${esc(m.name)}</b><button type="button" data-call="${m.id}" data-v="0" aria-label="مكالمة صوتية مع ${esc(m.name)}">📞 صوت</button><button type="button" data-call="${m.id}" data-v="1" aria-label="مكالمة فيديو مع ${esc(m.name)}">🎥 فيديو</button></div>`).join(''):'<p class="hint">ما في أحد ثاني في الدردشة لين الحين.</p>';
   openOv('callOv');
 });
 $('callList').addEventListener('click',e=>{const b=e.target.closest('[data-call]');if(b)startCall(b.dataset.call,b.dataset.v==='1')});
 async function checkRing(){
-  if(!token||!me)return;$('callBtn').hidden=!(window.RTCPeerConnection&&navigator.mediaDevices);
+  if(!token||!me)return;$('callBtn').hidden=false;
   if(call||document.visibilityState!=='visible')return;
   try{const r=await rpc('ringing',{p_token:token});if(r&&r.length)incoming(r[0].id)}catch{}
 }

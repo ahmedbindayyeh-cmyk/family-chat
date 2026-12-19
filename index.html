@@ -405,9 +405,10 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </form>
 </div>
 
+<script src="config.js"></script>
 <script>
 {
-const SB='https://qdkjdbrpskwxaehasyos.supabase.co',KEY='sb_publishable_Axca1yRQxmYtS8MhjglHRg_hafCC2ot';
+const FC=window.FC_CONFIG||{},SB=FC.url||'https://qdkjdbrpskwxaehasyos.supabase.co',KEY=FC.key||'sb_publishable_Axca1yRQxmYtS8MhjglHRg_hafCC2ot';
 const COLORS=['#a8342a','#c26a12','#2f6db5','#7b3fa0','#1f8a7a','#b0306a','#5a6b1e','#4a4a4a'];
 const $=id=>document.getElementById(id);
 const list=$('list'),msg=$('msg'),send=$('send'),note=$('note'),sub=$('sub');

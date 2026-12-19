@@ -152,10 +152,11 @@ html[data-theme=dark] .cbtn{background:var(--me)}
 #gcScr{position:fixed;inset:0;z-index:21;background:#141210;color:#fff;display:flex;flex-direction:column}
 #gcHead{padding:max(14px,env(safe-area-inset-top)) 16px 6px;text-align:center;font-weight:700;font-size:17px}
 #gcStat{font-weight:400;font-size:14px;opacity:.8;margin-top:2px;min-height:1.2em}
-#gcGrid{flex:1;min-height:0;display:grid;gap:6px;padding:6px;grid-template-columns:repeat(var(--cols,1),1fr);grid-auto-rows:1fr}
-.gt{position:relative;background:#2a2622;border-radius:14px;overflow:hidden;display:grid;place-items:center;min-height:0}
+#gcGrid{flex:1 1 0;min-height:0;overflow:hidden;display:grid;gap:6px;padding:6px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr))}
+.gt{position:relative;background:#2a2622;border-radius:14px;overflow:hidden;display:grid;place-items:center;min-height:0;min-width:0}
 .gt video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
-.gt.vid video{opacity:1}
+.gt.gv video{opacity:1}
+#gcGrid.two .gt:last-child:nth-child(odd){grid-column:1/-1}
 .gt.me video{transform:scaleX(-1)}
 .gt .gav{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff}
 .gt b{position:absolute;bottom:6px;inset-inline-start:8px;font-size:13px;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:10px;z-index:1}
@@ -1209,7 +1210,7 @@ function gcTile(m,isMe){
   const b=document.createElement('b');b.dir='auto';b.textContent=isMe?'أنت':nameOf(m);
   el.append(v,av,b);$('gcGrid').append(el);t={el,v};gc.tiles.set(m,t);gcLayout();return t;
 }
-function gcLayout(){const n=gc?gc.tiles.size:1;$('gcGrid').style.setProperty('--cols',n<=2?1:2)}
+function gcLayout(){const n=Math.max(1,gc?gc.tiles.size:1),c=n<=2?1:2,g=$('gcGrid');g.style.setProperty('--cols',c);g.classList.toggle('two',c===2);g.style.setProperty('--rows',Math.ceil(n/c))}
 function gcDrop(m,keepTile){
   if(!gc)return;const p=gc.peers.get(m);if(p){try{p.pc.close()}catch{}gc.peers.delete(m)}
   if(!keepTile){const t=gc.tiles.get(m);if(t){t.v.srcObject=null;t.el.remove();gc.tiles.delete(m);gcLayout()}}
@@ -1218,7 +1219,7 @@ function gcPeer(m){
   let p=gc.peers.get(m);if(p)return p;
   const g0=gc,pc=new RTCPeerConnection(ICE);g0.stream.getTracks().forEach(t=>pc.addTrack(t,g0.stream));p={pc};
   pc.ontrack=e=>{if(gc!==g0||g0.peers.get(m)!==p)return;const st=e.streams[0]||new MediaStream([e.track]);const t=gcTile(m);
-    if(t.v.srcObject!==st)t.v.srcObject=st;t.v.play().catch(()=>{});if(e.track.kind==='video'&&g0.video)t.el.classList.add('vid')};
+    if(t.v.srcObject!==st)t.v.srcObject=st;t.v.play().catch(()=>{});if(e.track.kind==='video'&&g0.video)t.el.classList.add('gv')};
   pc.onconnectionstatechange=()=>{if(gc===g0&&g0.peers.get(m)===p&&pc.connectionState==='failed')gcDrop(m,true)};
   g0.peers.set(m,p);gcTile(m);return p;
 }
@@ -1274,7 +1275,7 @@ async function gcEnter(id){
     catch{gcMsg('لازم تسمح للتطبيق بالمايك.');setTimeout(()=>{if(gc===g0)gcLeave()},2500);return}}
   if(gc!==g0){g0.stream.getTracks().forEach(t=>t.stop());return}
   $('gcCam').hidden=!g0.video;
-  const t=gcTile(me,true);t.v.srcObject=g0.stream;if(g0.video)t.el.classList.add('vid');t.v.play().catch(()=>{});
+  const t=gcTile(me,true);t.v.srcObject=g0.stream;if(g0.video)t.el.classList.add('gv');t.v.play().catch(()=>{});
   for(const m of j.members||[])if(m!==me)gcOffer(m).catch(()=>{});
   gcPoll();
 }
@@ -1288,7 +1289,7 @@ function gcClose(){
 $('gcEnd').addEventListener('click',gcLeave);
 $('gcJoin').addEventListener('click',()=>{if(gcLive)gcEnter(gcLive)});
 $('gcMute').addEventListener('click',()=>{if(!gc||!gc.stream)return;const a=gc.stream.getAudioTracks()[0];if(!a)return;a.enabled=!a.enabled;$('gcMute').classList.toggle('on',!a.enabled);$('gcMute').setAttribute('aria-pressed',String(!a.enabled))});
-$('gcCam').addEventListener('click',()=>{if(!gc||!gc.stream)return;const v=gc.stream.getVideoTracks()[0];if(!v)return;v.enabled=!v.enabled;$('gcCam').classList.toggle('on',!v.enabled);$('gcCam').setAttribute('aria-pressed',String(!v.enabled));const t=gc.tiles.get(me);if(t)t.el.classList.toggle('vid',v.enabled)});
+$('gcCam').addEventListener('click',()=>{if(!gc||!gc.stream)return;const v=gc.stream.getVideoTracks()[0];if(!v)return;v.enabled=!v.enabled;$('gcCam').classList.toggle('on',!v.enabled);$('gcCam').setAttribute('aria-pressed',String(!v.enabled));const t=gc.tiles.get(me);if(t)t.el.classList.toggle('gv',v.enabled)});
 async function gcCheck(){
   if(!FC.url||!token||!me)return;
   try{const r=await rpc('gc_active',{p_token:token});

@@ -57,8 +57,8 @@ header h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
 #banner button{border:0;border-radius:18px;background:var(--me);color:#fff;min-height:36px;padding:0 14px;flex:none}
 #today{background:var(--bar);border-bottom:1px solid var(--line);font-size:15px;padding:8px 14px;text-align:center;font-weight:600}
 /* gold frame stays put: the background belongs to the scroll box, not its content */
-#list{overflow-y:auto;padding:13dvh 10% 15dvh;overscroll-behavior:contain;background:#0f0d0b url(frame.jpg) center/cover no-repeat}
-#list #empty{color:#d8c8a8}#list #empty b{color:#f1dfb8}
+#list{overflow-y:auto;padding:16px 12px 8px;overscroll-behavior:contain;background:#e9d8b4 url(paper.jpg) center/cover no-repeat}
+#list #empty{color:#5a4632}#list #empty b{color:#3b2c1c}
 .day{text-align:center;margin:14px 0 8px}
 .day span{background:var(--bar);color:var(--mute);font-size:13px;padding:3px 12px;border-radius:12px;border:1px solid var(--line)}
 .row{display:flex;margin:3px 0}
@@ -149,6 +149,20 @@ html[data-theme=dark] .cbtn{background:var(--me)}
 .cb.on i{background:#fff;color:#141210}
 .cb.red i{background:#d93a2f}.cb.green i{background:#2e9e4f}
 .cb.red i{transform:rotate(135deg)}
+#gcScr{position:fixed;inset:0;z-index:21;background:#141210;color:#fff;display:flex;flex-direction:column}
+#gcHead{padding:max(14px,env(safe-area-inset-top)) 16px 6px;text-align:center;font-weight:700;font-size:17px}
+#gcStat{font-weight:400;font-size:14px;opacity:.8;margin-top:2px;min-height:1.2em}
+#gcGrid{flex:1 1 0;min-height:0;overflow:hidden;display:grid;gap:6px;padding:6px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr))}
+.gt{position:relative;background:#2a2622;border-radius:14px;overflow:hidden;display:grid;place-items:center;min-height:0;min-width:0}
+.gt video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.gt.gv video{opacity:1}
+#gcGrid.two .gt:last-child:nth-child(odd){grid-column:1/-1}
+.gt.me video{transform:scaleX(-1)}
+.gt .gav{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff}
+.gt b{position:absolute;bottom:6px;inset-inline-start:8px;font-size:13px;background:rgba(0,0,0,.5);padding:2px 8px;border-radius:10px;z-index:1}
+#gcScr .cCtl{position:static;padding:12px 12px max(20px,calc(env(safe-area-inset-bottom) + 10px))}
+#gcBar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#2e9e4f;color:#fff;font-size:15px}
+#gcBar button{background:#fff;color:#2e9e4f;border:0;border-radius:18px;padding:0 16px;font-weight:700;min-height:38px;font-size:15px}
 .crow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .crow:last-child{border-bottom:0}
 .crow .cdot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
@@ -242,6 +256,7 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </header>
 <div id="banner" hidden><span class="grow" id="btxt"></span><button id="bbtn" hidden>فعّل التنبيهات</button></div>
 <div id="today" hidden></div>
+<div id="gcBar" hidden><span class="grow" id="gcTxt"></span><button type="button" id="gcJoin">انضم</button></div>
 <div id="pinBar" hidden><button type="button" id="pinGo"><b>📌 رسالة مثبّتة</b><span id="pinTxt"></span></button><button type="button" class="x" id="pinX" aria-label="إلغاء التثبيت">×</button></div>
 <main id="list" aria-live="polite"><div id="empty"><b>أهلاً بالعائلة</b>لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.</div></main>
 <footer>
@@ -300,6 +315,15 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </form></div>
 
 <!-- settings -->
+<div id="gcScr" hidden>
+<div id="gcHead">مكالمة جماعية <span id="gcN"></span><div id="gcStat"></div></div>
+<div id="gcGrid"></div>
+<div class="cCtl">
+<button type="button" class="cb" id="gcMute" aria-pressed="false"><i>🎙️</i>كتم</button>
+<button type="button" class="cb" id="gcCam" aria-pressed="false" hidden><i>📷</i>الكاميرا</button>
+<button type="button" class="cb red" id="gcEnd"><i>📞</i>خروج</button>
+</div>
+</div>
 <div class="ov" id="callOv" hidden><div class="sheet">
 <h2>اتصال <button type="button" class="x" data-close aria-label="إغلاق">×</button></h2>
 <div id="callList"></div>
@@ -405,9 +429,10 @@ html[data-theme=dark] .lbtn{color:var(--acc)}
 </form>
 </div>
 
+<script src="config.js"></script>
 <script>
 {
-const SB='https://qdkjdbrpskwxaehasyos.supabase.co',KEY='sb_publishable_Axca1yRQxmYtS8MhjglHRg_hafCC2ot';
+const FC=window.FC_CONFIG||{},SB=FC.url||'https://qdkjdbrpskwxaehasyos.supabase.co',KEY=FC.key||'sb_publishable_Axca1yRQxmYtS8MhjglHRg_hafCC2ot';
 const COLORS=['#a8342a','#c26a12','#2f6db5','#7b3fa0','#1f8a7a','#b0306a','#5a6b1e','#4a4a4a'];
 const $=id=>document.getElementById(id);
 const list=$('list'),msg=$('msg'),send=$('send'),note=$('note'),sub=$('sub');
@@ -1094,7 +1119,7 @@ function newPc(){
 }
 function tick(){if(!call||!call.t0)return;const s=Math.floor((Date.now()-call.t0)/1000);cStat(String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'));call.tk=setTimeout(tick,1000)}
 async function startCall(peer,video){
-  if(call)return;closeOv('callOv');
+  if(call||gc)return;closeOv('callOv');
   call={role:'out',video,peer};showScr();cStat('جارٍ تجهيز المكالمة…');
   const me0=call;
   try{call.stream=await getMedia(video)}catch{cStat('لازم تسمح للتطبيق بالمايك'+(video?' والكاميرا':'')+'.');setTimeout(()=>{if(call===me0)cleanup()},2500);return}
@@ -1121,7 +1146,7 @@ async function watchCall(){
   if(call===c0)c0.poll=setTimeout(watchCall,(c0.answered||c0.accepted)?3000:1200);
 }
 async function incoming(id){
-  if(call||!token||dismissed.has(id))return;
+  if(call||gc||!token||dismissed.has(id))return;
   let c;try{c=await rpc('get_call',{p_token:token,p_id:id})}catch{return}
   if(!c||c.status!=='ringing'||call||c.callee!==me)return;
   call={role:'in',id,video:c.video,peer:c.caller,offer:c.offer};showScr();
@@ -1163,13 +1188,121 @@ $('cFlip').addEventListener('click',async()=>{
 });
 $('callBtn').addEventListener('click',()=>{
   const others=Object.values(members).filter(m=>m.id!==me);
-  $('callList').innerHTML=others.length?others.map(m=>`<div class="crow"><span class="cdot" style="background:${colorOf(m.id)}">${esc((m.name||'؟').trim()[0]||'؟')}</span><b dir="auto">${esc(m.name)}</b><button type="button" data-call="${m.id}" data-v="0" aria-label="مكالمة صوتية مع ${esc(m.name)}">📞 صوت</button><button type="button" data-call="${m.id}" data-v="1" aria-label="مكالمة فيديو مع ${esc(m.name)}">🎥 فيديو</button></div>`).join(''):'<p class="hint">ما في أحد ثاني في الدردشة لين الحين.</p>';
+  if(!(window.RTCPeerConnection&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){
+    const ios=/OS (\d+)_(\d+)/.exec(navigator.userAgent);
+    $('callList').innerHTML='<p class="hint">هذا الجهاز ما يسمح بالمكالمات من التطبيق. حدّث نظام الجوال، وتأكد إن «وضع القفل» (Lockdown Mode) مطفي من الإعدادات › الخصوصية والأمان.'+(ios?'<br>نسخة iOS: '+ios[1]+'.'+ios[2]:'')+(!window.RTCPeerConnection?'<br>(WebRTC غير متاح)':'')+(!navigator.mediaDevices?'<br>(الكاميرا والمايك غير متاحين)':'')+'</p>';
+    openOv('callOv');return;
+  }
+  const groupRow=FC.url&&others.length>1?`<div class="crow"><span class="cdot" style="background:#2e9e4f">👪</span><b>الكل (مكالمة جماعية)</b><button type="button" data-gc="0" aria-label="مكالمة صوتية جماعية">📞 صوت</button><button type="button" data-gc="1" aria-label="مكالمة فيديو جماعية">🎥 فيديو</button></div>`:'';
+  $('callList').innerHTML=groupRow+(others.length?others.map(m=>`<div class="crow"><span class="cdot" style="background:${colorOf(m.id)}">${esc((m.name||'؟').trim()[0]||'؟')}</span><b dir="auto">${esc(m.name)}</b><button type="button" data-call="${m.id}" data-v="0" aria-label="مكالمة صوتية مع ${esc(m.name)}">📞 صوت</button><button type="button" data-call="${m.id}" data-v="1" aria-label="مكالمة فيديو مع ${esc(m.name)}">🎥 فيديو</button></div>`).join(''):'<p class="hint">ما في أحد ثاني في الدردشة لين الحين.</p>');
   openOv('callOv');
 });
-$('callList').addEventListener('click',e=>{const b=e.target.closest('[data-call]');if(b)startCall(b.dataset.call,b.dataset.v==='1')});
+$('callList').addEventListener('click',e=>{const g=e.target.closest('[data-gc]');if(g){gcStart(g.dataset.gc==='1');return}const b=e.target.closest('[data-call]');if(b)startCall(b.dataset.call,b.dataset.v==='1')});
+
+// ---- Group calls: every phone connects to every other one; the newcomer sends the offers. ----
+let gc=null,gcLive=null;
+function gcMsg(t){$('gcStat').textContent=t||''}
+function gcTile(m,isMe){
+  let t=gc.tiles.get(m);if(t)return t;
+  const el=document.createElement('div');el.className='gt'+(isMe?' me':'');
+  const v=document.createElement('video');v.playsInline=true;v.autoplay=true;if(isMe)v.muted=true;
+  const av=document.createElement('div');av.className='gav';av.style.background=colorOf(m);av.textContent=(nameOf(m).trim()[0]||'؟');
+  const b=document.createElement('b');b.dir='auto';b.textContent=isMe?'أنت':nameOf(m);
+  el.append(v,av,b);$('gcGrid').append(el);t={el,v};gc.tiles.set(m,t);gcLayout();return t;
+}
+function gcLayout(){const n=Math.max(1,gc?gc.tiles.size:1),c=n<=2?1:2,g=$('gcGrid');g.style.setProperty('--cols',c);g.classList.toggle('two',c===2);g.style.setProperty('--rows',Math.ceil(n/c))}
+function gcDrop(m,keepTile){
+  if(!gc)return;const p=gc.peers.get(m);if(p){try{p.pc.close()}catch{}gc.peers.delete(m)}
+  if(!keepTile){const t=gc.tiles.get(m);if(t){t.v.srcObject=null;t.el.remove();gc.tiles.delete(m);gcLayout()}}
+}
+function gcPeer(m){
+  let p=gc.peers.get(m);if(p)return p;
+  const g0=gc,pc=new RTCPeerConnection(ICE);g0.stream.getTracks().forEach(t=>pc.addTrack(t,g0.stream));p={pc};
+  pc.ontrack=e=>{if(gc!==g0||g0.peers.get(m)!==p)return;const st=e.streams[0]||new MediaStream([e.track]);const t=gcTile(m);
+    if(t.v.srcObject!==st)t.v.srcObject=st;t.v.play().catch(()=>{});if(e.track.kind==='video'&&g0.video)t.el.classList.add('gv')};
+  pc.onconnectionstatechange=()=>{if(gc===g0&&g0.peers.get(m)===p&&pc.connectionState==='failed')gcDrop(m,true)};
+  g0.peers.set(m,p);gcTile(m);return p;
+}
+async function gcOffer(m){
+  const g0=gc,p=gcPeer(m);
+  await p.pc.setLocalDescription(await p.pc.createOffer());await waitIce(p.pc);
+  if(gc!==g0||g0.peers.get(m)!==p)return;
+  await rpc('gc_signal',{p_token:token,p_id:g0.id,p_to:m,p_kind:'offer',p_sdp:JSON.stringify(p.pc.localDescription)}).catch(()=>{});
+}
+async function gcOnSignal(s){
+  const g0=gc;let p=g0.peers.get(s.from);
+  if(s.kind==='offer'){
+    // Both offered at once: the smaller id keeps its offer, the other answers.
+    if(p&&p.pc.signalingState==='have-local-offer'&&me<s.from)return;
+    if(p){gcDrop(s.from,true);p=null}
+    p=gcPeer(s.from);
+    await p.pc.setRemoteDescription(JSON.parse(s.sdp));await p.pc.setLocalDescription(await p.pc.createAnswer());await waitIce(p.pc);
+    if(gc!==g0||g0.peers.get(s.from)!==p)return;
+    await rpc('gc_signal',{p_token:token,p_id:g0.id,p_to:s.from,p_kind:'answer',p_sdp:JSON.stringify(p.pc.localDescription)}).catch(()=>{});
+  }else if(s.kind==='answer'&&p&&p.pc.signalingState==='have-local-offer'){
+    await p.pc.setRemoteDescription(JSON.parse(s.sdp)).catch(()=>{});
+  }
+}
+async function gcPoll(){
+  const g0=gc;if(!g0)return;
+  try{
+    const r=await rpc('gc_poll',{p_token:token,p_id:g0.id,p_after:g0.after});
+    if(gc!==g0)return;
+    if(!r||r.ended){gcClose();return}
+    for(const s of r.signals||[]){g0.after=Math.max(g0.after,s.id);if(gc!==g0)return;await gcOnSignal(s).catch(()=>{})}
+    if(gc!==g0)return;
+    const live=new Set(r.members||[]);
+    for(const m of [...g0.tiles.keys()])if(m!==me&&!live.has(m))gcDrop(m);
+    $('gcN').textContent='('+live.size+')';
+    gcMsg(live.size<=1?'ننتظر العائلة تنضم…':'');
+  }catch{}
+  if(gc===g0)g0.poll=setTimeout(gcPoll,1500);
+}
+async function gcStart(video){
+  closeOv('callOv');if(gc||call)return;
+  let id;try{id=await rpc('gc_start',{p_token:token,p_video:!!video})}catch{note.textContent='تعذّر بدء المكالمة الجماعية.';return}
+  gcEnter(id);
+}
+async function gcEnter(id){
+  if(gc||call||!id)return;
+  const g0=gc={id,peers:new Map(),tiles:new Map(),after:0,video:false};
+  $('gcGrid').innerHTML='';$('gcN').textContent='';$('gcScr').hidden=false;$('gcBar').hidden=true;gcMsg('جارٍ الانضمام…');
+  $('gcMute').classList.remove('on');$('gcCam').classList.remove('on');
+  let j;try{j=await rpc('gc_join',{p_token:token,p_id:id})}catch{gcMsg('انتهت المكالمة');setTimeout(()=>{if(gc===g0)gcClose()},1500);return}
+  if(gc!==g0)return;g0.video=!!j.video;g0.after=j.after||0;
+  try{g0.stream=await getMedia(g0.video)}catch{
+    try{g0.stream=await getMedia(false);g0.video=false}
+    catch{gcMsg('لازم تسمح للتطبيق بالمايك.');setTimeout(()=>{if(gc===g0)gcLeave()},2500);return}}
+  if(gc!==g0){g0.stream.getTracks().forEach(t=>t.stop());return}
+  $('gcCam').hidden=!g0.video;
+  const t=gcTile(me,true);t.v.srcObject=g0.stream;if(g0.video)t.el.classList.add('gv');t.v.play().catch(()=>{});
+  for(const m of j.members||[])if(m!==me)gcOffer(m).catch(()=>{});
+  gcPoll();
+}
+function gcLeave(){if(!gc)return;rpc('gc_leave',{p_token:token,p_id:gc.id}).catch(()=>{});gcClose()}
+function gcClose(){
+  const g=gc;gc=null;if(!g)return;clearTimeout(g.poll);
+  g.peers.forEach(p=>{try{p.pc.close()}catch{}});
+  try{g.stream&&g.stream.getTracks().forEach(t=>t.stop())}catch{}
+  g.tiles.forEach(t=>{t.v.srcObject=null});$('gcGrid').innerHTML='';$('gcScr').hidden=true;
+}
+$('gcEnd').addEventListener('click',gcLeave);
+$('gcJoin').addEventListener('click',()=>{if(gcLive)gcEnter(gcLive)});
+$('gcMute').addEventListener('click',()=>{if(!gc||!gc.stream)return;const a=gc.stream.getAudioTracks()[0];if(!a)return;a.enabled=!a.enabled;$('gcMute').classList.toggle('on',!a.enabled);$('gcMute').setAttribute('aria-pressed',String(!a.enabled))});
+$('gcCam').addEventListener('click',()=>{if(!gc||!gc.stream)return;const v=gc.stream.getVideoTracks()[0];if(!v)return;v.enabled=!v.enabled;$('gcCam').classList.toggle('on',!v.enabled);$('gcCam').setAttribute('aria-pressed',String(!v.enabled));const t=gc.tiles.get(me);if(t)t.el.classList.toggle('gv',v.enabled)});
+async function gcCheck(){
+  if(!FC.url||!token||!me)return;
+  try{const r=await rpc('gc_active',{p_token:token});
+    gcLive=r&&r.id||null;
+    const show=!!(r&&!gc&&!(r.members||[]).includes(me));
+    if(show)$('gcTxt').textContent=(r.video?'🎥':'📞')+' مكالمة جماعية جارية ('+r.members.length+')';
+    $('gcBar').hidden=!show;
+  }catch{}
+}
 async function checkRing(){
-  if(!token||!me)return;$('callBtn').hidden=!(window.RTCPeerConnection&&navigator.mediaDevices);
-  if(call||document.visibilityState!=='visible')return;
+  if(!token||!me)return;$('callBtn').hidden=false;
+  if(document.visibilityState==='visible')gcCheck();
+  if(call||gc||document.visibilityState!=='visible')return;
   try{const r=await rpc('ringing',{p_token:token});if(r&&r.length)incoming(r[0].id)}catch{}
 }
 setInterval(checkRing,3000);

@@ -39,7 +39,8 @@ fi
 set -a; . ./.env; set +a
 
 # 2. The web page: the app's files plus config.js that points it at this server.
-rm -rf web && mkdir web
+# Empty the folder in place (Docker Desktop on Mac loses a mount whose folder is replaced).
+mkdir -p web && find web -mindepth 1 -delete
 for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png frame.jpg qr.min.js jsqr.min.js; do
   cp "../$f" web/
 done

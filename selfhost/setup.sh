@@ -66,7 +66,8 @@ psql -f - < db/03-buckets.sql
 # 4. Move the data over from Supabase cloud, once (migration/ is filled in by Claude).
 if [ -f migration/data.sql ] && [ "$(psql -tAc 'select count(*) from public.members')" = "0" ]; then
   echo "Importing messages from the old server"
-  psql -f - < migration/data.sql
+  # Triggers off while importing, so old messages do not ring everyone's phone again.
+  { echo "set session_replication_role = replica;"; cat migration/data.sql; } | psql -f -
   if [ -f migration/files.txt ]; then
     while IFS=' ' read -r bucket path; do
       [ -n "$bucket" ] || continue

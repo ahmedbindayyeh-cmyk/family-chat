@@ -41,7 +41,7 @@ set -a; . ./.env; set +a
 # 2. The web page: the app's files plus config.js that points it at this server.
 # Empty the folder in place (Docker Desktop on Mac loses a mount whose folder is replaced).
 mkdir -p web && find web -mindepth 1 -delete
-for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png frame.jpg qr.min.js jsqr.min.js; do
+for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png frame.jpg paper.jpg qr.min.js jsqr.min.js; do
   cp "../$f" web/
 done
 printf 'window.FC_CONFIG={url:location.origin,key:"%s"};\n' "$ANON_KEY" > web/config.js
@@ -59,6 +59,9 @@ if [ "$(psql -tAc "select to_regclass('public.messages') is null")" = "t" ]; the
   psql -f - < db/02-functions.sql
   docker compose restart rest >/dev/null
 fi
+# Later additions are safe to re-apply on every run.
+for f in db/04-*.sql; do psql -f - < "$f"; done
+docker compose exec -T db psql -U supabase_admin -d postgres -qc "notify pgrst, 'reload schema'"
 
 printf 'Waiting for file storage'
 until [ "$(psql -tAc "select to_regclass('storage.buckets') is not null and exists (select 1 from information_schema.columns where table_schema='storage' and table_name='buckets' and column_name='file_size_limit')")" = "t" ]; do printf .; sleep 2; done; echo
@@ -73,7 +76,7 @@ if [ -f migration/data.sql ] && [ "$(psql -tAc 'select count(*) from public.memb
     while IFS=' ' read -r bucket path; do
       [ -n "$bucket" ] || continue
       tmp=$(mktemp)
-      curl -fsS "$OLD_URL/storage/v1/object/public/$bucket/$path" -o "$tmp"
+      curl -fsS "$OLD_URL/storage/v1/object/public/$bucket/$path" -o "$tmp" || { echo "  could not fetch $bucket/$path"; rm -f "$tmp"; continue; }
       type=$(file -b --mime-type "$tmp")
       curl -fsS -X POST "http://127.0.0.1:8080/storage/v1/object/$bucket/$path" \
         -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H "apikey: $SERVICE_ROLE_KEY" -H "Content-Type: $type" \
